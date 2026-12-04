@@ -1,0 +1,26 @@
+{
+  "name": "macro-pulse-renderer",
+  "version": "0.1.0",
+  "description": "Dark-mode data-driven finance & macro explainer video renderer using Remotion",
+  "private": true,
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "tsc --noEmit && remotion bundle src/index.ts --out-dir build",
+    "render": "remotion render src/index.ts MacroPulseVideo out/video.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/google-fonts": "^4.0.0",
+    "@remotion/paths": "^4.0.548",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.6.3"
+  }
+}

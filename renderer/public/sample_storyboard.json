@@ -1,0 +1,159 @@
+{
+  "video_id": "mp-2026-zirp-saas-shakeout",
+  "title": "Why 90% of ZIRP SaaS Startups Failed in 2025-2026",
+  "description": "A data-driven breakdown of how 5% rates crushed zero-interest-rate SaaS unit economics.",
+  "tags": ["saas", "zirp", "macro", "venture-capital", "interest-rates"],
+  "fps": 60,
+  "total_duration_frames": 1500,
+  "audio_path": "",
+  "bgm_path": "/sfx/ambient_bed.wav",
+  "word_timestamps": [
+    { "word": "Ninety", "start_ms": 300, "end_ms": 650 },
+    { "word": "percent", "start_ms": 660, "end_ms": 1020 },
+    { "word": "of", "start_ms": 1030, "end_ms": 1180 },
+    { "word": "ZIRP", "start_ms": 1190, "end_ms": 1520 },
+    { "word": "startups", "start_ms": 1530, "end_ms": 2050 },
+    { "word": "vanished", "start_ms": 2060, "end_ms": 2600 },
+    { "word": "SaaS", "start_ms": 5200, "end_ms": 5580 },
+    { "word": "multiples", "start_ms": 5600, "end_ms": 6120 },
+    { "word": "collapsed", "start_ms": 6140, "end_ms": 6720 },
+    { "word": "from", "start_ms": 6740, "end_ms": 6980 },
+    { "word": "twenty-eight", "start_ms": 7000, "end_ms": 7560 },
+    { "word": "to", "start_ms": 7580, "end_ms": 7750 },
+    { "word": "four", "start_ms": 7760, "end_ms": 8150 },
+    { "word": "Enterprise", "start_ms": 10300, "end_ms": 10860 },
+    { "word": "budgets", "start_ms": 10880, "end_ms": 11380 },
+    { "word": "froze", "start_ms": 11400, "end_ms": 11950 },
+    { "word": "overnight", "start_ms": 11970, "end_ms": 12650 },
+    { "word": "Venture", "start_ms": 15250, "end_ms": 15720 },
+    { "word": "capital", "start_ms": 15740, "end_ms": 16220 },
+    { "word": "rotated", "start_ms": 16240, "end_ms": 16780 },
+    { "word": "out", "start_ms": 16800, "end_ms": 17060 },
+    { "word": "into", "start_ms": 17080, "end_ms": 17360 },
+    { "word": "Treasury", "start_ms": 17380, "end_ms": 17900 },
+    { "word": "yields", "start_ms": 17920, "end_ms": 18450 },
+    { "word": "Only", "start_ms": 20300, "end_ms": 20680 },
+    { "word": "profitable", "start_ms": 20700, "end_ms": 21350 },
+    { "word": "operators", "start_ms": 21370, "end_ms": 22040 },
+    { "word": "survived", "start_ms": 22060, "end_ms": 22650 },
+    { "word": "the", "start_ms": 22670, "end_ms": 22860 },
+    { "word": "reset", "start_ms": 22880, "end_ms": 23500 }
+  ],
+  "scenes": [
+    {
+      "scene_id": "scene_01_hero",
+      "scene_type": "stat_hero",
+      "start_frame": 0,
+      "duration_frames": 300,
+      "narration_segment": "Ninety percent of ZIRP-era SaaS startups vanished by 2026.",
+      "sfx_cue": "bass_drop",
+      "headline": "ZIRP SaaS Startup Failure Rate",
+      "sublabel": "2021–2022 cohort unable to raise Series B or reach breakeven",
+      "target_value": 90,
+      "prefix": "",
+      "suffix": "%",
+      "accent_color": "#FF4D6D",
+      "trigger_word": "Ninety"
+    },
+    {
+      "scene_id": "scene_02_chart",
+      "scene_type": "line_chart",
+      "start_frame": 300,
+      "duration_frames": 300,
+      "narration_segment": "SaaS EV/Revenue multiples collapsed from 28x down to 4.2x.",
+      "sfx_cue": "whoosh",
+      "title": "Median SaaS EV / Revenue Multiple",
+      "subtitle": "Public & late-stage private benchmark compression (2021–2026)",
+      "y_unit": "x",
+      "data_points": [
+        { "date": "2021", "value": 24.5 },
+        { "date": "2022", "value": 28.0, "annotation": "ZIRP Peak" },
+        { "date": "2023", "value": 11.4 },
+        { "date": "2024", "value": 7.8 },
+        { "date": "2025", "value": 5.3 },
+        { "date": "2026", "value": 4.2, "annotation": "New Floor" }
+      ],
+      "highlight_index": 1,
+      "camera_zoom_target_index": 5,
+      "accent_color": "#00F5D4"
+    },
+    {
+      "scene_id": "scene_03_headline",
+      "scene_type": "headline_callout",
+      "start_frame": 600,
+      "duration_frames": 300,
+      "narration_segment": "Enterprise software budgets froze overnight as CFOs audited seat sprawl.",
+      "sfx_cue": "tick",
+      "source_name": "The Information",
+      "date_label": "FEB 2026",
+      "headline_text": "Enterprise CFOs slash redundant SaaS contracts as AI seat consolidation accelerates",
+      "highlight_phrase": "slash redundant SaaS contracts",
+      "url_domain": "theinformation.com"
+    },
+    {
+      "scene_id": "scene_04_flow",
+      "scene_type": "entity_flow",
+      "start_frame": 900,
+      "duration_frames": 300,
+      "narration_segment": "Venture capital rotated out of cash-burning startups into risk-free Treasury yields.",
+      "sfx_cue": "whoosh",
+      "title": "The 2025–2026 Capital Rotation",
+      "nodes": [
+        { "id": "lp", "label": "Institutional LPs", "metric": "$4.2T AUM" },
+        { "id": "saas", "label": "ZIRP SaaS Cos", "metric": "-68% Funding" },
+        { "id": "tbills", "label": "US Treasuries", "metric": "4.6% Yield" }
+      ],
+      "edges": [
+        {
+          "from": "lp",
+          "to": "saas",
+          "flow_label": "-$140B Cut",
+          "is_negative": true
+        },
+        {
+          "from": "lp",
+          "to": "tbills",
+          "flow_label": "+$310B Inflow",
+          "is_negative": false
+        }
+      ]
+    },
+    {
+      "scene_id": "scene_05_split",
+      "scene_type": "split_comparison",
+      "start_frame": 1200,
+      "duration_frames": 300,
+      "narration_segment": "Only profitable operators with sub-12-month CAC payback survived the reset.",
+      "sfx_cue": "tick",
+      "title": "ZIRP Era vs. 2026 Reality",
+      "left_header": "2021 ZIRP Era",
+      "right_header": "2026 Discipline",
+      "rows": [
+        {
+          "metric": "Risk-Free Rate",
+          "left_val": "0.25%",
+          "right_val": "4.50%",
+          "winner": "neutral"
+        },
+        {
+          "metric": "CAC Payback",
+          "left_val": "38 Months",
+          "right_val": "11 Months",
+          "winner": "right"
+        },
+        {
+          "metric": "FCF Margin",
+          "left_val": "-42%",
+          "right_val": "+24%",
+          "winner": "right"
+        },
+        {
+          "metric": "Rule of 40",
+          "left_val": "18%",
+          "right_val": "52%",
+          "winner": "right"
+        }
+      ]
+    }
+  ]
+}

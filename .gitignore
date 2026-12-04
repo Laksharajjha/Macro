@@ -1,0 +1,16 @@
+# Python
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# Node / Remotion
+renderer/node_modules/
+renderer/build/
+renderer/out/
+.remotion/
+**/.remotion/
+.DS_Store

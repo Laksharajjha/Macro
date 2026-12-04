@@ -1,0 +1,167 @@
+"""Pydantic v2 storyboard validation models matching /shared/schema_spec.md."""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal, Union
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+AccentColor = Literal["#00F5D4", "#FF4D6D", "#FFB703"]
+SfxCue = Literal["whoosh", "tick", "bass_drop", "none"]
+ComparisonWinner = Literal["left", "right", "neutral"]
+
+
+class WordTimestamp(BaseModel):
+    """Word-level audio alignment timestamp in milliseconds."""
+
+    word: str = Field(..., min_length=1)
+    start_ms: int = Field(..., ge=0)
+    end_ms: int = Field(..., ge=0)
+
+    @model_validator(mode="after")
+    def validate_time_range(self) -> WordTimestamp:
+        if self.end_ms < self.start_ms:
+            raise ValueError(f"end_ms ({self.end_ms}) must be >= start_ms ({self.start_ms})")
+        return self
+
+
+class BaseScene(BaseModel):
+    """Common fields required on every scene in the storyboard."""
+
+    scene_id: str = Field(..., min_length=1)
+    start_frame: int = Field(..., ge=0)
+    duration_frames: int = Field(..., ge=1)
+    narration_segment: str
+    sfx_cue: SfxCue
+
+
+class StatHeroScene(BaseScene):
+    """Big animated hero metric with counter and trigger-word synchronization."""
+
+    scene_type: Literal["stat_hero"] = "stat_hero"
+    headline: str = Field(..., min_length=1)
+    sublabel: str
+    target_value: float
+    prefix: str = ""
+    suffix: str = ""
+    accent_color: AccentColor
+    trigger_word: str = Field(..., min_length=1)
+
+
+class LineChartDataPoint(BaseModel):
+    """Single data point in a time-series line chart."""
+
+    date: str = Field(..., min_length=1)
+    value: float
+    annotation: str | None = None
+
+
+class LineChartScene(BaseScene):
+    """Animated dark-mode time-series chart with optional camera zoom."""
+
+    scene_type: Literal["line_chart"] = "line_chart"
+    title: str = Field(..., min_length=1)
+    subtitle: str
+    y_unit: str
+    data_points: list[LineChartDataPoint] = Field(..., min_length=1)
+    highlight_index: int = Field(..., ge=0)
+    camera_zoom_target_index: int | None = Field(default=None, ge=0)
+    accent_color: AccentColor
+
+    @model_validator(mode="after")
+    def validate_indices(self) -> LineChartScene:
+        n = len(self.data_points)
+        if self.highlight_index >= n:
+            raise ValueError(
+                f"highlight_index ({self.highlight_index}) out of bounds for {n} data_points"
+            )
+        if self.camera_zoom_target_index is not None and self.camera_zoom_target_index >= n:
+            raise ValueError(
+                f"camera_zoom_target_index ({self.camera_zoom_target_index}) out of bounds for {n} data_points"
+            )
+        return self
+
+
+class HeadlineCalloutScene(BaseScene):
+    """Editorial or news headline card with highlighted phrase."""
+
+    scene_type: Literal["headline_callout"] = "headline_callout"
+    source_name: str = Field(..., min_length=1)
+    date_label: str = Field(..., min_length=1)
+    headline_text: str = Field(..., min_length=1)
+    highlight_phrase: str
+    url_domain: str = Field(..., min_length=1)
+
+
+class EntityFlowNode(BaseModel):
+    """Node in a directed entity flow diagram."""
+
+    id: str = Field(..., min_length=1)
+    label: str = Field(..., min_length=1)
+    metric: str
+
+
+class EntityFlowEdge(BaseModel):
+    """Directed edge between two nodes in an entity flow diagram."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_node: str = Field(..., alias="from", min_length=1)
+    to: str = Field(..., min_length=1)
+    flow_label: str
+    is_negative: bool
+
+
+class EntityFlowScene(BaseScene):
+    """Directed capital or macro flow graph between entities."""
+
+    scene_type: Literal["entity_flow"] = "entity_flow"
+    title: str = Field(..., min_length=1)
+    nodes: list[EntityFlowNode] = Field(..., min_length=1)
+    edges: list[EntityFlowEdge] = Field(default_factory=list)
+
+
+class ComparisonRow(BaseModel):
+    """Single row in a split comparison table."""
+
+    metric: str = Field(..., min_length=1)
+    left_val: str
+    right_val: str
+    winner: ComparisonWinner
+
+
+class SplitComparisonScene(BaseScene):
+    """Side-by-side tabular comparison of two regimes, assets, or periods."""
+
+    scene_type: Literal["split_comparison"] = "split_comparison"
+    title: str = Field(..., min_length=1)
+    left_header: str = Field(..., min_length=1)
+    right_header: str = Field(..., min_length=1)
+    rows: list[ComparisonRow] = Field(..., min_length=1)
+
+
+Scene = Annotated[
+    Union[
+        StatHeroScene,
+        LineChartScene,
+        HeadlineCalloutScene,
+        EntityFlowScene,
+        SplitComparisonScene,
+    ],
+    Field(discriminator="scene_type"),
+]
+
+
+class VideoStoryboard(BaseModel):
+    """Root storyboard contract consumed by the Remotion renderer."""
+
+    video_id: str = Field(..., min_length=1)
+    title: str = Field(..., min_length=1)
+    description: str
+    tags: list[str] = Field(default_factory=list)
+    fps: int = Field(default=60, ge=1)
+    total_duration_frames: int = Field(..., ge=1)
+    audio_path: str
+    bgm_path: str
+    word_timestamps: list[WordTimestamp] = Field(default_factory=list)
+    scenes: list[Scene] = Field(..., min_length=1)
