@@ -164,31 +164,83 @@
       return new Date(val).toISOString();
     }
 
-    async function scanTrending() {
+    const seenTopicTitles = new Set();
+    let currentCandidates = [];
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderCandidates() {
       const el = document.getElementById("scoutList");
-      el.innerHTML = '<p class="muted">Scanning live feeds (HN, GitHub, Google News RSS, SEC EDGAR, FRED, yfinance)...</p>';
-      const genre = document.getElementById("genreFilter").value;
-      const url = genre ? `/api/scout?genre=${encodeURIComponent(genre)}&limit=8` : "/api/scout?limit=8";
-      const res = await fetch(url);
-      const items = await res.json();
-      if (!items.length) {
-        el.innerHTML = '<p class="muted">No candidates found.</p>';
+      if (!currentCandidates.length) {
+        el.innerHTML = '<p class="muted">No fresh candidates found. Try clearing filters or scanning again.</p>';
         return;
       }
-      el.innerHTML = items.map(c => `
+      el.innerHTML = currentCandidates.map((c, idx) => `
         <div class="item">
           <div class="row-top">
-            <span class="badge">${c.genre}</span>
-            <span class="badge warn">Viral Score: ${c.viral_potential_score}/100</span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span class="badge">${escapeHtml(c.genre)}</span>
+              <span class="badge warn">Viral Score: ${c.viral_potential_score}/100</span>
+            </div>
+            <button class="btn-ghost" style="padding:2px 9px; font-size:16px; line-height:1;" title="Dismiss &amp; load next fresh topic" onclick="dismissTopic(${idx})">&times;</button>
           </div>
-          <strong>${c.title}</strong>
-          <div class="muted">${c.hook_angle}</div>
+          <strong>${escapeHtml(c.title)}</strong>
+          <div class="muted">${escapeHtml(c.hook_angle)}</div>
           <div class="controls">
-            <button class="btn-cyan" onclick="createJob('${c.title.replace(/'/g, "\\'")}', '${c.genre}', '9:16', 35)">Generate Short (9:16)</button>
-            <button class="btn-gold" onclick="createJob('${c.title.replace(/'/g, "\\'")}', '${c.genre}', '16:9', 60)">Generate Deep-Dive (16:9)</button>
+            <button class="btn-cyan" onclick="createJob('${c.title.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', '${c.genre}', '9:16', 35)">Generate Short (9:16)</button>
+            <button class="btn-gold" onclick="createJob('${c.title.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', '${c.genre}', '16:9', 60)">Generate Deep-Dive (16:9)</button>
           </div>
         </div>
       `).join("");
+    }
+
+    async function fetchScoutBatch(limit) {
+      const genre = document.getElementById("genreFilter").value || null;
+      const res = await fetch("/api/scout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          genre,
+          limit,
+          exclude_titles: Array.from(seenTopicTitles).slice(-80)
+        })
+      });
+      return await res.json();
+    }
+
+    async function scanTrending() {
+      const el = document.getElementById("scoutList");
+      currentCandidates.forEach(c => seenTopicTitles.add(c.title));
+      el.innerHTML = '<p class="muted">Scanning live feeds (HN, TechCrunch, Verge, Ars, ArXiv, Google News, BBC, CNBC, SEC EDGAR, FRED)...</p>';
+      let items = await fetchScoutBatch(8);
+      if (!items.length && seenTopicTitles.size > 0) {
+        seenTopicTitles.clear();
+        items = await fetchScoutBatch(8);
+      }
+      items.forEach(c => seenTopicTitles.add(c.title));
+      currentCandidates = items;
+      renderCandidates();
+    }
+
+    async function dismissTopic(idx) {
+      const removed = currentCandidates[idx];
+      if (removed) {
+        seenTopicTitles.add(removed.title);
+      }
+      currentCandidates.splice(idx, 1);
+      renderCandidates();
+      const nextItems = await fetchScoutBatch(1);
+      if (nextItems && nextItems.length) {
+        nextItems.forEach(c => seenTopicTitles.add(c.title));
+        currentCandidates.push(nextItems[0]);
+        renderCandidates();
+      }
     }
 
     async function createJob(topic, genre, aspectRatio, targetSeconds) {

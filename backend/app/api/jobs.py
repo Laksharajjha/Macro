@@ -206,13 +206,45 @@ def _run_local_job_pipeline(
         db.close()
 
 
+class ScoutRequest(BaseModel):
+    genre: Genre | None = None
+    limit: int = Field(default=8, ge=1, le=20)
+    exclude_titles: list[str] = Field(default_factory=list)
+
+
+def _recent_job_titles(db: Session, limit: int = 40) -> list[str]:
+    rows = db.query(VideoJob.topic).order_by(desc(VideoJob.created_at)).limit(limit).all()
+    return [r[0] for r in rows if r and r[0]]
+
+
 @router.get("/scout", response_model=list[TopicCandidate])
 def scout_trending(
     genre: Genre | None = Query(default=None),
     limit: int = Query(default=8, ge=1, le=20),
+    exclude_titles: list[str] = Query(default_factory=list),
+    db: Session = Depends(get_db),
 ) -> list[TopicCandidate]:
     """Scan all 4 editorial pillars (or a single pillar) for live trending stories."""
-    return discover_anomalies(max_candidates=limit, genre=genre)
+    combined_exclusions = list(exclude_titles) + _recent_job_titles(db)
+    return discover_anomalies(
+        max_candidates=limit,
+        genre=genre,
+        exclude_titles=combined_exclusions,
+    )
+
+
+@router.post("/scout", response_model=list[TopicCandidate])
+def scout_trending_post(
+    req: ScoutRequest,
+    db: Session = Depends(get_db),
+) -> list[TopicCandidate]:
+    """Scan trending stories while excluding previously seen/dismissed/generated titles."""
+    combined_exclusions = list(req.exclude_titles) + _recent_job_titles(db)
+    return discover_anomalies(
+        max_candidates=req.limit,
+        genre=req.genre,
+        exclude_titles=combined_exclusions,
+    )
 
 
 @router.post("/jobs", response_model=JobResponse)

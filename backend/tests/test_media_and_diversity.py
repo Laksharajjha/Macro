@@ -14,7 +14,7 @@ from app.pipeline.analyst import (
     validate_and_repair_beat_diversity,
 )
 from app.pipeline.media_resolver import resolve_storyboard_media
-from app.pipeline.scout import TopicCandidate
+from app.pipeline.scout import TopicCandidate, discover_anomalies
 from app.schemas.storyboard import (
     EntityFlowNode,
     KineticQuoteCardScene,
@@ -302,3 +302,65 @@ def test_gemini_flattened_payload_validates_without_error() -> None:
     assert sanitized[0].trigger_word != ""
     assert sanitized[1].scene_type == "TerminalCodeReveal"
     assert len(sanitized[1].lines) >= 2
+
+
+def test_topic_scans_exclude_seen_titles_and_cap_proxies(monkeypatch) -> None:
+    """Consecutive scans exclude previously shown titles and cap static market proxies to <=1."""
+    ai_pool = [
+        TopicCandidate(
+            topic_id="ai_news_1",
+            genre="ai_tech",
+            title="OpenAI Ships Reasoning Model",
+            hook_angle="Why this changes inference economics",
+            statistical_summary="Live news",
+            anomaly_score=60.0,
+            viral_potential_score=90.0,
+            primary_metric_value=1.0,
+            is_market_proxy=False,
+        ),
+        TopicCandidate(
+            topic_id="ai_news_2",
+            genre="ai_tech",
+            title="Anthropic Cuts Context Latency",
+            hook_angle="Sub-second enterprise agents",
+            statistical_summary="Live news",
+            anomaly_score=55.0,
+            viral_potential_score=85.0,
+            primary_metric_value=1.0,
+            is_market_proxy=False,
+        ),
+        TopicCandidate(
+            topic_id="ai_proxy_nvda",
+            genre="ai_tech",
+            title="AI Compute Proxy (NVDA)",
+            hook_angle="NVDA steady",
+            statistical_summary="Proxy",
+            anomaly_score=20.0,
+            viral_potential_score=58.0,
+            primary_metric_value=140.0,
+            is_market_proxy=True,
+            has_major_daily_move=False,
+        ),
+        TopicCandidate(
+            topic_id="ai_proxy_avgo",
+            genre="ai_tech",
+            title="Custom Silicon Proxy (AVGO)",
+            hook_angle="AVGO steady",
+            statistical_summary="Proxy",
+            anomaly_score=19.0,
+            viral_potential_score=57.0,
+            primary_metric_value=180.0,
+            is_market_proxy=True,
+            has_major_daily_move=False,
+        ),
+    ]
+    monkeypatch.setattr("app.pipeline.scout._scout_ai_tech_stories", lambda: list(ai_pool))
+
+    first_scan = discover_anomalies(max_candidates=4, genre="ai_tech")
+    first_titles = [c.title for c in first_scan]
+    assert "OpenAI Ships Reasoning Model" in first_titles
+    assert sum(1 for c in first_scan if c.is_market_proxy and not c.has_major_daily_move) <= 1
+
+    second_scan = discover_anomalies(max_candidates=4, genre="ai_tech", exclude_titles=first_titles)
+    second_titles = [c.title for c in second_scan]
+    assert not (set(first_titles) & set(second_titles))
