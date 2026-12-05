@@ -29,22 +29,36 @@ class Base(DeclarativeBase):
 
 
 def ensure_sqlite_schema() -> None:
-    """Create tables and add any missing columns on local SQLite dev databases."""
+    """Create tables and safely add any missing columns on SQLite or Postgres (Neon)."""
     Base.metadata.create_all(bind=engine)
-    if not _is_sqlite:
-        return
-    inspector = inspect(engine)
-    if "video_jobs" not in inspector.get_table_names():
-        return
-    existing = {col["name"] for col in inspector.get_columns("video_jobs")}
-    migrations = {
-        "hook_badge": "VARCHAR(128)",
-        "description": "TEXT",
-        "selected_thumbnail_index": "INTEGER DEFAULT 0",
-        "artifact_tag": "VARCHAR(128)",
-        "youtube_video_id": "VARCHAR(64)",
-    }
-    with engine.begin() as conn:
-        for col_name, col_type in migrations.items():
-            if col_name not in existing:
-                conn.execute(text(f"ALTER TABLE video_jobs ADD COLUMN {col_name} {col_type}"))
+    if _is_sqlite:
+        inspector = inspect(engine)
+        if "video_jobs" not in inspector.get_table_names():
+            return
+        existing = {col["name"] for col in inspector.get_columns("video_jobs")}
+        sqlite_migrations = {
+            "hook_badge": "VARCHAR(128)",
+            "description": "TEXT",
+            "selected_thumbnail_index": "INTEGER DEFAULT 0",
+            "artifact_tag": "VARCHAR(128)",
+            "github_run_id": "VARCHAR(64)",
+            "scheduled_publish_at": "DATETIME",
+            "youtube_video_id": "VARCHAR(64)",
+        }
+        with engine.begin() as conn:
+            for col_name, col_type in sqlite_migrations.items():
+                if col_name not in existing:
+                    conn.execute(text(f"ALTER TABLE video_jobs ADD COLUMN {col_name} {col_type}"))
+    else:
+        pg_migrations = [
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS hook_badge VARCHAR(128)",
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS description TEXT",
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS selected_thumbnail_index INTEGER DEFAULT 0",
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS artifact_tag VARCHAR(128)",
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS github_run_id VARCHAR(64)",
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS scheduled_publish_at TIMESTAMPTZ",
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS youtube_video_id VARCHAR(64)",
+        ]
+        with engine.begin() as conn:
+            for stmt in pg_migrations:
+                conn.execute(text(stmt))

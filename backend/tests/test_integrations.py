@@ -1,6 +1,7 @@
 """Tests for Telegram callbacks, YouTube payload builder, render.yaml, and workflow YAML."""
 
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -153,3 +154,88 @@ def test_render_yaml_and_github_workflow_syntax() -> None:
     )
     assert "jobs" in wf_cfg
     assert "cloud-video-worker" in wf_cfg["jobs"]
+
+
+def test_queue_cancel_schedule_delete_and_youtube_publish_at(tmp_path, monkeypatch) -> None:
+    db_file = tmp_path / "queue_test.db"
+    test_engine = create_engine(
+        f"sqlite:///{db_file}", connect_args={"check_same_thread": False}
+    )
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+    Base.metadata.create_all(bind=test_engine)
+
+    def override_get_db():
+        s = TestingSessionLocal()
+        try:
+            yield s
+        finally:
+            s.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        db = TestingSessionLocal()
+        j_active = VideoJob(
+            video_id="active_01",
+            topic="AI Infra Shift",
+            genre="ai_tech",
+            aspect_ratio="9:16",
+            status="RENDERING",
+            github_run_id="998877",
+        )
+        j_done = VideoJob(
+            video_id="done_01",
+            topic="Oil Shock",
+            genre="geopolitics_macro",
+            aspect_ratio="9:16",
+            status="PUBLISHED",
+        )
+        db.add_all([j_active, j_done])
+        db.commit()
+        db.refresh(j_active)
+        db.refresh(j_done)
+        active_id, done_id = j_active.id, j_done.id
+        db.close()
+
+        client = TestClient(app)
+
+        # Schedule future publishAt
+        future_dt = (datetime.now(timezone.utc) + timedelta(days=2)).replace(microsecond=0)
+        sched_resp = client.patch(
+            f"/api/jobs/{active_id}/schedule",
+            json={"scheduled_publish_at": future_dt.isoformat()},
+        )
+        assert sched_resp.status_code == 200
+        assert sched_resp.json()["scheduled_publish_at"] is not None
+
+        # Verify YouTube insert body includes publishAt & forces private
+        db2 = TestingSessionLocal()
+        updated_job = db2.get(VideoJob, active_id)
+        yt_body = build_youtube_insert_body(updated_job, privacy_status="public")
+        assert yt_body["status"]["privacyStatus"] == "private"
+        assert yt_body["status"]["publishAt"] == future_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        db2.close()
+
+        # Cancel active job
+        cancelled_runs = []
+        monkeypatch.setattr("app.api.jobs.is_github_cloud_configured", lambda: True)
+        monkeypatch.setattr(
+            "app.api.jobs.cancel_github_workflow_run",
+            lambda rid=None: cancelled_runs.append(rid) or True,
+        )
+        cancel_resp = client.post(f"/api/jobs/{active_id}/cancel")
+        assert cancel_resp.status_code == 200
+        assert cancel_resp.json()["status"] == "CANCELLED"
+        assert cancelled_runs == ["998877"]
+
+        # Delete single job
+        del_resp = client.delete(f"/api/jobs/{done_id}")
+        assert del_resp.status_code == 200
+        assert del_resp.json()["deleted"] == 1
+
+        # Clear inactive queue
+        clear_resp = client.delete("/api/jobs?scope=inactive")
+        assert clear_resp.status_code == 200
+        assert clear_resp.json()["deleted"] == 1
+        assert client.get("/api/jobs").json() == []
+    finally:
+        app.dependency_overrides.clear()

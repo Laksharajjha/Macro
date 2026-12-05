@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +36,22 @@ def build_youtube_insert_body(
     if job.aspect_ratio == "9:16" and "Shorts" not in tags:
         tags.append("Shorts")
 
+    status_payload: dict[str, Any] = {
+        "privacyStatus": privacy_status or settings.yt_default_privacy or "private",
+        "selfDeclaredMadeForKids": False,
+        "containsSyntheticMedia": True,
+    }
+
+    if job.scheduled_publish_at is not None:
+        sched = job.scheduled_publish_at
+        if sched.tzinfo is None:
+            sched = sched.replace(tzinfo=timezone.utc)
+        else:
+            sched = sched.astimezone(timezone.utc)
+        if sched > datetime.now(timezone.utc):
+            status_payload["privacyStatus"] = "private"
+            status_payload["publishAt"] = sched.strftime("%Y-%m-%dT%H:%M:%SZ")
+
     return {
         "snippet": {
             "title": title,
@@ -42,11 +59,7 @@ def build_youtube_insert_body(
             "tags": tags[:15],
             "categoryId": "27",  # Education
         },
-        "status": {
-            "privacyStatus": privacy_status or settings.yt_default_privacy or "private",
-            "selfDeclaredMadeForKids": False,
-            "containsSyntheticMedia": True,
-        },
+        "status": status_payload,
     }
 
 

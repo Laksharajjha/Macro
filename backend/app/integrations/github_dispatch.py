@@ -61,6 +61,46 @@ def dispatch_render_workflow(
     return True
 
 
+def cancel_github_workflow_run(run_id: str | None = None) -> bool:
+    """Cancel a specific or active GitHub Actions render_video.yml workflow run."""
+    if not is_github_cloud_configured():
+        return False
+
+    headers = {
+        "Authorization": f"Bearer {settings.github_token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    base_url = f"https://api.github.com/repos/{settings.github_repo}"
+    cancelled = False
+
+    with httpx.Client(timeout=20.0) as client:
+        if run_id:
+            resp = client.post(f"{base_url}/actions/runs/{run_id}/cancel", headers=headers)
+            if resp.status_code in (202, 204):
+                logger.info("Cancelled GitHub Actions run %s", run_id)
+                return True
+
+        for status in ("in_progress", "queued"):
+            runs_resp = client.get(
+                f"{base_url}/actions/runs",
+                params={"status": status, "per_page": 10},
+                headers=headers,
+            )
+            if runs_resp.status_code != 200:
+                continue
+            for run in runs_resp.json().get("workflow_runs", []):
+                if "render_video.yml" in (run.get("path") or "") or run.get("name") == "Cloud Video Render & Publish Worker":
+                    rid = run.get("id")
+                    if rid:
+                        c_resp = client.post(f"{base_url}/actions/runs/{rid}/cancel", headers=headers)
+                        if c_resp.status_code in (202, 204):
+                            logger.info("Cancelled active GitHub Actions run %s (%s)", rid, status)
+                            cancelled = True
+
+    return cancelled
+
+
 def upload_release_artifacts(tag: str, files: list[Path]) -> str:
     """Create a temporary draft/prerelease GitHub Release and upload MP4 + thumbnails."""
     if not is_github_cloud_configured():

@@ -36,6 +36,10 @@ class VideoJob(Base):
     thumb_1_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     selected_thumbnail_index: Mapped[int] = mapped_column(Integer, default=0)
     artifact_tag: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    github_run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    scheduled_publish_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     youtube_video_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

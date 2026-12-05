@@ -19,6 +19,7 @@ from telegram import Bot, Update
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.integrations.github_dispatch import (
+    cancel_github_workflow_run,
     dispatch_render_workflow,
     is_github_cloud_configured,
 )
@@ -61,6 +62,11 @@ class CreateJobRequest(BaseModel):
     aspect_ratio: AspectRatio = "9:16"
     target_seconds: int = Field(default=35, ge=15, le=600)
     mock_audio: bool = False
+    scheduled_publish_at: datetime | None = None
+
+
+class ScheduleUpdateRequest(BaseModel):
+    scheduled_publish_at: datetime | None = None
 
 
 class JobResponse(BaseModel):
@@ -72,6 +78,8 @@ class JobResponse(BaseModel):
     status: str
     hook_badge: str | None = None
     selected_thumbnail_index: int = 0
+    github_run_id: str | None = None
+    scheduled_publish_at: datetime | None = None
     youtube_video_id: str | None = None
     video_url: str | None = None
     thumb_0_url: str | None = None
@@ -91,6 +99,8 @@ def _job_to_response(job: VideoJob) -> JobResponse:
         status=job.status,
         hook_badge=job.hook_badge,
         selected_thumbnail_index=job.selected_thumbnail_index,
+        github_run_id=job.github_run_id,
+        scheduled_publish_at=job.scheduled_publish_at,
         youtube_video_id=job.youtube_video_id,
         video_url=f"/media/videos/{Path(job.video_path).name}" if job.video_path else None,
         thumb_0_url=f"/media/{job.thumb_0_path}" if job.thumb_0_path else None,
@@ -213,6 +223,7 @@ def create_job(req: CreateJobRequest, db: Session = Depends(get_db)) -> JobRespo
         genre=req.genre,
         aspect_ratio=req.aspect_ratio,
         status="SCOUTING",
+        scheduled_publish_at=req.scheduled_publish_at,
     )
     db.add(job)
     db.commit()
@@ -250,6 +261,65 @@ def get_job(job_id: str, db: Session = Depends(get_db)) -> JobResponse:
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return _job_to_response(job)
+
+
+@router.post("/jobs/{job_id}/cancel", response_model=JobResponse)
+def cancel_job(job_id: str, db: Session = Depends(get_db)) -> JobResponse:
+    """Cancel an active/queued job and stop its GitHub Actions workflow run."""
+    job = db.get(VideoJob, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job.status in ("SCOUTING", "SCRIPTING", "AUDIO_SYNC", "RENDERING", "QUEUED"):
+        if is_github_cloud_configured():
+            cancel_github_workflow_run(job.github_run_id)
+        job.status = "CANCELLED"
+        db.commit()
+        db.refresh(job)
+    return _job_to_response(job)
+
+
+@router.patch("/jobs/{job_id}/schedule", response_model=JobResponse)
+def update_job_schedule(
+    job_id: str,
+    req: ScheduleUpdateRequest,
+    db: Session = Depends(get_db),
+) -> JobResponse:
+    """Set or clear scheduled_publish_at for a VideoJob."""
+    job = db.get(VideoJob, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    job.scheduled_publish_at = req.scheduled_publish_at
+    db.commit()
+    db.refresh(job)
+    return _job_to_response(job)
+
+
+@router.delete("/jobs/{job_id}")
+def delete_job(job_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Delete a single VideoJob from the database."""
+    job = db.get(VideoJob, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    db.delete(job)
+    db.commit()
+    return {"deleted": 1, "id": job_id}
+
+
+@router.delete("/jobs")
+def clear_jobs(
+    scope: Literal["inactive", "all"] = Query(default="inactive"),
+    db: Session = Depends(get_db),
+) -> dict[str, int]:
+    """Bulk-delete completed/cancelled/failed jobs (or all jobs)."""
+    if scope == "all":
+        count = db.query(VideoJob).delete()
+    else:
+        inactive_statuses = ("PUBLISHED", "APPROVED", "REJECTED", "CANCELLED", "FAILED")
+        count = db.query(VideoJob).filter(VideoJob.status.in_(inactive_statuses)).delete(
+            synchronize_session=False
+        )
+    db.commit()
+    return {"deleted": int(count or 0)}
 
 
 @router.post("/jobs/{job_id}/{decision}", response_model=JobResponse)

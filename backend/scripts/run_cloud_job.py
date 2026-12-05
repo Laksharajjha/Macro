@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 import subprocess
 import sys
 import tempfile
@@ -73,6 +74,7 @@ def run_render_mode(
                 genre=candidate.genre,
                 aspect_ratio=aspect_ratio,
                 status="SCOUTING",
+                github_run_id=os.getenv("GITHUB_RUN_ID") or None,
             )
             db.add(job)
             db.commit()
@@ -81,6 +83,7 @@ def run_render_mode(
             job.video_id = candidate.topic_id
             job.genre = candidate.genre
             job.aspect_ratio = aspect_ratio
+            job.github_run_id = os.getenv("GITHUB_RUN_ID") or job.github_run_id
             job.status = "SCRIPTING"
             db.commit()
 

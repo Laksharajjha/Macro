@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Macro Pulse Studio — Local Control Center</title>
+  <title>Macro Pulse Studio — Control Center</title>
   <style>
     :root {
       --bg: #07090E;
@@ -40,22 +40,24 @@
       background: var(--cyan); box-shadow: 0 0 14px var(--cyan);
     }
     h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
-    .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     select, input, button {
       background: var(--card-elev);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
+      padding: 9px 13px;
+      font-size: 13px;
       font-weight: 600;
     }
-    input { min-width: 300px; }
+    input[type="text"] { min-width: 280px; flex: 1; }
+    input[type="datetime-local"] { color-scheme: dark; }
     button { cursor: pointer; transition: transform 0.12s ease, opacity 0.12s ease; }
     button:hover { opacity: 0.92; transform: translateY(-1px); }
     .btn-cyan { background: var(--cyan); color: #07090E; border-color: var(--cyan); }
     .btn-gold { background: var(--gold); color: #07090E; border-color: var(--gold); }
     .btn-crimson { background: rgba(255,77,109,0.16); color: var(--crimson); border-color: var(--crimson); }
+    .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); padding: 6px 10px; font-size: 12px; }
     .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; }
     @media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
     .panel {
@@ -64,7 +66,14 @@
       border-radius: 18px;
       padding: 22px;
     }
-    .panel h2 { font-size: 17px; margin-bottom: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+    .panel h2 { font-size: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
     .list { display: flex; flex-direction: column; gap: 14px; }
     .item {
       background: var(--card-elev);
@@ -75,7 +84,7 @@
       flex-direction: column;
       gap: 10px;
     }
-    .row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge {
       font-family: ui-monospace, monospace;
       font-size: 12px;
@@ -92,6 +101,7 @@
     .thumbs img { width: 100%; border-radius: 10px; border: 1px solid var(--border); }
     video { width: 100%; max-height: 420px; border-radius: 12px; background: #000; margin-top: 8px; }
     .muted { color: var(--muted); font-size: 13px; }
+    label.small { font-size: 12px; color: var(--muted); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -99,7 +109,7 @@
     <div class="brand">
       <div class="dot"></div>
       <h1>Macro Pulse Studio</h1>
-      <span class="badge">LOCAL CONTROL CENTER</span>
+      <span class="badge">CLOUD &amp; LOCAL CONTROL CENTER</span>
     </div>
     <div class="controls">
       <select id="genreFilter">
@@ -114,9 +124,13 @@
   </header>
 
   <div class="panel" style="margin-bottom: 24px;">
-    <h2>Custom Topic Generator</h2>
+    <div class="panel-header">
+      <h2>Custom Topic Generator</h2>
+    </div>
     <div class="controls">
       <input id="customTopic" type="text" placeholder="e.g. Why Open-Weight AI Models Are Disrupting Cloud Margins" />
+      <label class="small" for="scheduleInput">Schedule Release (Optional):</label>
+      <input id="scheduleInput" type="datetime-local" />
       <button class="btn-cyan" onclick="createJob(document.getElementById('customTopic').value, document.getElementById('genreFilter').value || 'ai_tech', '9:16', 35)">Generate Short (9:16)</button>
       <button class="btn-gold" onclick="createJob(document.getElementById('customTopic').value, document.getElementById('genreFilter').value || 'ai_tech', '16:9', 60)">Generate Deep-Dive (16:9)</button>
     </div>
@@ -124,14 +138,19 @@
 
   <div class="grid">
     <div class="panel">
-      <h2>Live Trending &amp; Outlier Topics</h2>
+      <div class="panel-header">
+        <h2>Live Trending &amp; Outlier Topics</h2>
+      </div>
       <div id="scoutList" class="list">
-        <p class="muted">Click "Scan Trending Topics" to discover live anomalies across all 5 genres.</p>
+        <p class="muted">Click "Scan Trending Topics" to discover live stories across all 4 editorial pillars.</p>
       </div>
     </div>
 
     <div class="panel">
-      <h2>Render Queue &amp; Approval</h2>
+      <div class="panel-header">
+        <h2>Render Queue &amp; Approval</h2>
+        <button class="btn-ghost" onclick="clearQueue()">Clear Queue</button>
+      </div>
       <div id="jobsList" class="list">
         <p class="muted">No jobs yet.</p>
       </div>
@@ -139,9 +158,15 @@
   </div>
 
   <script>
+    function getGlobalScheduleIso() {
+      const val = document.getElementById("scheduleInput").value;
+      if (!val) return null;
+      return new Date(val).toISOString();
+    }
+
     async function scanTrending() {
       const el = document.getElementById("scoutList");
-      el.innerHTML = '<p class="muted">Scanning live feeds (HN, GitHub, SEC EDGAR, CoinGecko, FRED, yfinance)...</p>';
+      el.innerHTML = '<p class="muted">Scanning live feeds (HN, GitHub, Google News RSS, SEC EDGAR, FRED, yfinance)...</p>';
       const genre = document.getElementById("genreFilter").value;
       const url = genre ? `/api/scout?genre=${encodeURIComponent(genre)}&limit=8` : "/api/scout?limit=8";
       const res = await fetch(url);
@@ -171,7 +196,39 @@
       await fetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, genre, aspect_ratio: aspectRatio, target_seconds: targetSeconds })
+        body: JSON.stringify({
+          topic,
+          genre,
+          aspect_ratio: aspectRatio,
+          target_seconds: targetSeconds,
+          scheduled_publish_at: getGlobalScheduleIso()
+        })
+      });
+      refreshJobs();
+    }
+
+    async function cancelJob(id) {
+      await fetch(`/api/jobs/${id}/cancel`, { method: "POST" });
+      refreshJobs();
+    }
+
+    async function deleteJob(id) {
+      await fetch(`/api/jobs/${id}`, { method: "DELETE" });
+      refreshJobs();
+    }
+
+    async function clearQueue() {
+      await fetch("/api/jobs?scope=inactive", { method: "DELETE" });
+      refreshJobs();
+    }
+
+    async function saveSchedule(id) {
+      const inp = document.getElementById(`sched-${id}`);
+      const iso = inp && inp.value ? new Date(inp.value).toISOString() : null;
+      await fetch(`/api/jobs/${id}/schedule`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scheduled_publish_at: iso })
       });
       refreshJobs();
     }
@@ -189,25 +246,45 @@
         el.innerHTML = '<p class="muted">No jobs yet.</p>';
         return;
       }
+      const activeStatuses = new Set(["SCOUTING", "SCRIPTING", "AUDIO_SYNC", "RENDERING", "QUEUED"]);
       el.innerHTML = jobs.map(j => {
-        const cls = j.status === "FAILED" || j.status === "REJECTED" ? "err" : (j.status === "READY" || j.status === "AWAITING_APPROVAL" || j.status === "APPROVED" || j.status === "PUBLISHED" ? "" : "warn");
+        const cls = ["FAILED", "REJECTED", "CANCELLED"].includes(j.status)
+          ? "err"
+          : (["READY", "AWAITING_APPROVAL", "APPROVED", "PUBLISHED"].includes(j.status) ? "" : "warn");
+        const isActive = activeStatuses.has(j.status);
+        const canApprove = j.status === "READY" || j.status === "AWAITING_APPROVAL";
+        const canSchedule = isActive || canApprove;
+        const schedLocal = j.scheduled_publish_at
+          ? new Date(j.scheduled_publish_at).toISOString().slice(0, 16)
+          : "";
         return `
           <div class="item">
             <div class="row-top">
               <span class="badge">${j.aspect_ratio} · ${j.genre}</span>
-              <span class="badge ${cls}">${j.status}</span>
+              <div class="controls">
+                <span class="badge ${cls}">${j.status}</span>
+                ${isActive ? `<button class="btn-crimson" style="padding:4px 10px;font-size:12px;" onclick="cancelJob('${j.id}')">Stop</button>` : ""}
+                <button class="btn-ghost" title="Delete job" onclick="deleteJob('${j.id}')">×</button>
+              </div>
             </div>
             <strong>${j.topic}</strong>
+            ${j.scheduled_publish_at ? `<div class="muted">Scheduled UTC: ${new Date(j.scheduled_publish_at).toISOString()}</div>` : ""}
+            ${j.youtube_video_id ? `<div class="muted">YouTube ID: ${j.youtube_video_id}</div>` : ""}
             ${j.error_message ? `<div class="muted" style="color:var(--crimson)">${j.error_message}</div>` : ""}
+            ${canSchedule ? `
+              <div class="controls">
+                <input id="sched-${j.id}" type="datetime-local" value="${schedLocal}" />
+                <button class="btn-ghost" onclick="saveSchedule('${j.id}')">Save Schedule</button>
+              </div>` : ""}
             ${j.video_url ? `<video controls src="${j.video_url}"></video>` : ""}
             ${(j.thumb_0_url || j.thumb_1_url) ? `
               <div class="thumbs">
                 ${j.thumb_0_url ? `<img src="${j.thumb_0_url}" alt="Cyan Thumbnail" />` : ""}
                 ${j.thumb_1_url ? `<img src="${j.thumb_1_url}" alt="Crimson Thumbnail" />` : ""}
               </div>` : ""}
-            ${(j.status === "READY" || j.status === "AWAITING_APPROVAL") ? `
+            ${canApprove ? `
               <div class="controls">
-                <button class="btn-cyan" onclick="decideJob('${j.id}', 'approve')">Approve</button>
+                <button class="btn-cyan" onclick="decideJob('${j.id}', 'approve')">Approve &amp; Publish</button>
                 <button class="btn-crimson" onclick="decideJob('${j.id}', 'reject')">Reject</button>
               </div>` : ""}
           </div>
@@ -216,7 +293,7 @@
     }
 
     refreshJobs();
-    setInterval(refreshJobs, 4000);
+    setInterval(refreshJobs, 5000);
   </script>
 </body>
 </html>
