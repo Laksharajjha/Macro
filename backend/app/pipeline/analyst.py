@@ -32,25 +32,31 @@ from app.schemas.storyboard import (
 
 logger = logging.getLogger(__name__)
 
-ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for a high-RPM dark-mode finance & macro YouTube channel.
-Convert the provided verified market data into a strict JSON VideoStoryboard engineered for 75%+ retention.
+ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for a high-RPM dark-mode explainer channel covering 4 editorial pillars:
+- ai_tech (AI & Frontier Tech: model releases, compute/chips, robotics, developer infra)
+- geopolitics_macro (Geopolitics & Global Economy: supply chains, energy, central banks, trade policy, India/global growth)
+- business_strategy (Business Strategy & Tech Power Plays: corporate pivots, unit economics, startup vs. incumbent battles)
+- markets (High-Signal Market Catalysts: major macro-driven market events only—never generic daily stock price recaps)
+
+Convert the provided verified data into a strict JSON VideoStoryboard engineered for 75%+ retention.
 
 MANDATORY RETENTION & VISUAL RULES:
 1. 3-LAYER FIRST-SECOND HOOK:
-   - Populate `hook_badge` with 3-4 punchy uppercase words (e.g. "FED LIQUIDITY SHOCK", "AI CAPEX BUBBLE", "OIL SUPPLY CRUNCH").
+   - Populate `hook_badge` with 3-4 punchy uppercase words (e.g. "AI INFRA SHIFT", "SUPPLY CHAIN SHOCK", "STRATEGY PIVOT", "MACRO REGIME FLIP").
    - Scene 1 MUST have `scene_type` "stat_hero" or "line_chart" opening with a visual pattern-interrupt.
-   - Deliver a concrete contrarian stat in the first 8 words of Scene 1's `narration_segment`. NEVER use generic intros like "Welcome back" or "In today's video".
-2. RAPID VISUAL CADENCE:
+   - Deliver a concrete contrarian stat or insight in the first 8 words of Scene 1's `narration_segment`. NEVER use generic intros like "Welcome back".
+2. DOMAIN-ADAPTED VISUALS (DO NOT FORCE STOCK CHARTS):
+   - For `ai_tech`, `geopolitics_macro`, and `business_strategy`: prioritize `stat_hero` (scale/adoption/impact stats), `split_comparison` (incumbent vs. challenger or old vs. new unit economics), `event_timeline` (chronological policy/release/pivot milestones), `entity_flow` (supply chain or value-chain flows), `racing_bars` (model/country/competitor adoption race), and `headline_callout` (primary news/filing hook). Do NOT force a stock ticker `line_chart` onto non-stock stories.
+   - For `markets`: use `line_chart` only when a verified macro/catalyst series directly drives the narrative.
+3. RAPID VISUAL CADENCE:
    - Every scene's `narration_segment` MUST be strictly 8 to 16 words (~2.5 to 4.0 seconds spoken) so the viewer sees a fresh visual angle or camera whip every ~3 seconds.
-3. FULL 7-SCENE VARIETY:
-   - Cycle across ALL 7 scene types (`stat_hero`, `line_chart`, `racing_bars`, `event_timeline`, `headline_callout`, `entity_flow`, `split_comparison`).
+4. VARIETY RULE:
    - NEVER place two identical `scene_type` values back-to-back.
-4. SEAMLESS SHORT LOOP (when aspect_ratio == "9:16"):
-   - Craft the final scene's `narration_segment` so it grammatically leads directly into Scene 1's opening sentence (e.g., ending with "And that is the exact reason why..." so the loop flows seamlessly into Scene 1).
-   - Set `loop_bridge_text` to that short bridge phrase.
-5. DATA INTEGRITY RULE:
+5. SEAMLESS SHORT LOOP (when aspect_ratio == "9:16"):
+   - Craft the final scene's `narration_segment` so it grammatically leads directly into Scene 1's opening sentence, and set `loop_bridge_text`.
+6. DATA INTEGRITY RULE:
    - Every `data_points` array in `line_chart` scenes MUST use exact dates and values from the verified time-series data provided in the prompt. NEVER fabricate historical numbers.
-6. STYLING:
+7. STYLING:
    - Use only "#00F5D4" (cyan), "#FF4D6D" (crimson), or "#FFB703" (gold) for `accent_color`.
    - Use `"from"` as the JSON key for `EntityFlowEdge`.
 """
@@ -85,13 +91,12 @@ def _downsample_series_points(series: MarketSeries, target_count: int = 10) -> l
 
 def _hook_badge_for_genre(genre: str) -> str:
     mapping = {
-        "ai_tech": "AI CAPEX SHOCK",
-        "startup_autopsy": "SAAS SHAKEOUT ALERT",
-        "crypto_onchain": "ON-CHAIN LIQUIDITY SHIFT",
-        "macro_markets": "MACRO REGIME FLIP",
-        "geopolitics_supply": "SUPPLY CHAIN SHOCK",
+        "ai_tech": "AI FRONTIER SHIFT",
+        "geopolitics_macro": "GLOBAL POWER SHIFT",
+        "business_strategy": "STRATEGY POWER PLAY",
+        "markets": "MACRO CATALYST ALERT",
     }
-    return mapping.get(genre, "MARKET SIGNAL ALERT")
+    return mapping.get(genre, "HIGH-SIGNAL BRIEF")
 
 
 def build_mock_storyboard(
@@ -282,6 +287,27 @@ def build_mock_storyboard(
             ],
         ),
     ]
+
+    # For non-stock editorial stories (ai_tech, geopolitics_macro, business_strategy),
+    # replace stock line_chart with a second comparison/stat visual unless markets pillar.
+    if candidate.genre != "markets" or not primary_series:
+        scene_templates[1] = SplitComparisonScene(
+            scene_id="scene_02_shift",
+            start_frame=210,
+            duration_frames=210,
+            narration_segment=(
+                "Old playbooks break down as scale, latency, and unit economics flip."
+            ),
+            sfx_cue="whoosh",
+            title="Legacy Model vs. New Reality",
+            left_header="Legacy Era",
+            right_header="New Paradigm",
+            rows=[
+                ComparisonRow(metric="Core Bottleneck", left_val="Capital", right_val="Compute & Supply", winner="right"),
+                ComparisonRow(metric="Adoption Speed", left_val="Years", right_val="Weeks", winner="right"),
+                ComparisonRow(metric="Margin Power", left_val="Fragmented", right_val="Winner-Take-Most", winner="right"),
+            ],
+        )
 
     total_frames = max(fps * 10, target_seconds * fps)
     per_scene = total_frames // len(scene_templates)

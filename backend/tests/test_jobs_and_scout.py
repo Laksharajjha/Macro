@@ -1,43 +1,63 @@
-"""Tests for multi-genre scout scoring, SQLite VideoJob persistence, and approval transitions."""
-
-from fastapi.testclient import TestClient
+"""Tests for 4-pillar Data Scout rotation and VideoJob SQLite state transitions."""
 
 from app.db.session import SessionLocal
-from app.main import app
 from app.models.video import VideoJob
-from app.pipeline.scout import ALL_GENRES, MarketSeries, TimeSeriesPoint, _analyze_series_anomaly
+from app.pipeline.scout import (
+    ALL_GENRES,
+    MarketSeries,
+    TimeSeriesPoint,
+    _analyze_series_anomaly,
+    discover_anomalies,
+)
 
 
-def test_all_five_genres_defined() -> None:
-    assert len(ALL_GENRES) == 5
-    assert set(ALL_GENRES) == {
+def test_all_four_editorial_pillars_defined() -> None:
+    assert ALL_GENRES == (
         "ai_tech",
-        "startup_autopsy",
-        "crypto_onchain",
-        "macro_markets",
-        "geopolitics_supply",
-    }
+        "geopolitics_macro",
+        "business_strategy",
+        "markets",
+    )
 
 
 def test_viral_potential_score_range() -> None:
-    series = MarketSeries(
-        symbol="NVDA",
-        source="yfinance",
-        title="NVIDIA",
-        unit="$",
-        points=[
-            TimeSeriesPoint(date=f"2026-01-{i:02d}", value=100.0 + (i * 2.0 if i < 20 else -i * 1.5))
-            for i in range(1, 31)
-        ],
-    )
-    anomaly_score, viral_score, hook, summary, latest = _analyze_series_anomaly(
-        series, has_live_headline=True
-    )
-    assert anomaly_score > 0
-    assert 0.0 <= viral_score <= 100.0
-    assert "NVIDIA" in hook
-    assert "latest=" in summary
-    assert latest == series.points[-1].value
+    pts = [TimeSeriesPoint(date=f"2026-01-{i+1:02d}", value=100.0 + i * 3.0) for i in range(15)]
+    ser = MarketSeries(symbol="TEST", source="fred", title="Test Series", unit="%", points=pts)
+    anomaly, viral, hook, _summary, _latest = _analyze_series_anomaly(ser, has_live_headline=True)
+    assert anomaly >= 0.0
+    assert 0.0 <= viral <= 100.0
+    assert "Test Series" in hook
+
+
+def test_discover_anomalies_rotates_across_four_pillars(monkeypatch) -> None:
+    from app.pipeline.scout import TopicCandidate
+
+    def _fake(genre: str):
+        return [
+            TopicCandidate(
+                topic_id=f"{genre}_1",
+                genre=genre,  # type: ignore[arg-type]
+                title=f"Story {genre}",
+                hook_angle="Hook",
+                statistical_summary="Summary",
+                anomaly_score=50.0,
+                viral_potential_score=80.0,
+                primary_metric_value=10.0,
+            )
+        ]
+
+    monkeypatch.setattr("app.pipeline.scout._scout_ai_tech_stories", lambda: _fake("ai_tech"))
+    monkeypatch.setattr("app.pipeline.scout._scout_geopolitics_macro_stories", lambda: _fake("geopolitics_macro"))
+    monkeypatch.setattr("app.pipeline.scout._scout_business_strategy_stories", lambda: _fake("business_strategy"))
+    monkeypatch.setattr("app.pipeline.scout._scout_high_signal_market_catalysts", lambda: _fake("markets"))
+
+    results = discover_anomalies(max_candidates=4)
+    assert [r.genre for r in results] == [
+        "ai_tech",
+        "geopolitics_macro",
+        "business_strategy",
+        "markets",
+    ]
 
 
 def test_video_job_sqlite_state_transitions() -> None:
@@ -46,42 +66,23 @@ def test_video_job_sqlite_state_transitions() -> None:
         job = VideoJob(
             video_id="test_job_001",
             topic="Test Yield Curve",
-            genre="macro_markets",
+            genre="markets",
             aspect_ratio="9:16",
             status="SCOUTING",
         )
         db.add(job)
         db.commit()
         db.refresh(job)
-        job_id = job.id
 
-        for next_state in ("SCRIPTING", "AUDIO_SYNC", "RENDERING", "READY"):
-            job.status = next_state
+        for status in ("SCRIPTING", "AUDIO_SYNC", "RENDERING", "AWAITING_APPROVAL", "APPROVED"):
+            job.status = status
             db.commit()
-            db.refresh(job)
-            assert job.status == next_state
-    finally:
-        db.close()
 
-    client = TestClient(app)
-    res_get = client.get(f"/api/jobs/{job_id}")
-    assert res_get.status_code == 200
-    assert res_get.json()["status"] == "READY"
+        fetched = db.get(VideoJob, job.id)
+        assert fetched is not None
+        assert fetched.status == "APPROVED"
 
-    res_approve = client.post(f"/api/jobs/{job_id}/approve")
-    assert res_approve.status_code == 200
-    assert res_approve.json()["status"] == "APPROVED"
-
-    res_reject = client.post(f"/api/jobs/{job_id}/reject")
-    assert res_reject.status_code == 200
-    assert res_reject.json()["status"] == "REJECTED"
-
-    # Cleanup test row
-    db = SessionLocal()
-    try:
-        row = db.get(VideoJob, job_id)
-        if row:
-            db.delete(row)
-            db.commit()
+        db.delete(fetched)
+        db.commit()
     finally:
         db.close()

@@ -25,7 +25,7 @@ class VideoJob(Base):
     )
     video_id: Mapped[str] = mapped_column(String(128), index=True)
     topic: Mapped[str] = mapped_column(String(512))
-    genre: Mapped[str] = mapped_column(String(64), default="macro_markets")
+    genre: Mapped[str] = mapped_column(String(64), default="markets")
     aspect_ratio: Mapped[str] = mapped_column(String(16), default="9:16")
     status: Mapped[str] = mapped_column(String(32), default="SCOUTING", index=True)
     hook_badge: Mapped[str | None] = mapped_column(String(128), nullable=True)

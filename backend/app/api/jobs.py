@@ -57,7 +57,7 @@ def get_db():
 
 class CreateJobRequest(BaseModel):
     topic: str = Field(..., min_length=2)
-    genre: Genre = "macro_markets"
+    genre: Genre = "markets"
     aspect_ratio: AspectRatio = "9:16"
     target_seconds: int = Field(default=35, ge=15, le=600)
     mock_audio: bool = False
@@ -199,7 +199,7 @@ def scout_trending(
     genre: Genre | None = Query(default=None),
     limit: int = Query(default=8, ge=1, le=20),
 ) -> list[TopicCandidate]:
-    """Scan all 5 high-RPM genres (or a single genre) for live trending anomalies."""
+    """Scan all 4 editorial pillars (or a single pillar) for live trending stories."""
     return discover_anomalies(max_candidates=limit, genre=genre)
 
 

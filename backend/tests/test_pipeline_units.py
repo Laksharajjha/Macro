@@ -33,7 +33,7 @@ def test_char_alignment_to_words() -> None:
 
 
 def test_multi_genre_anomaly_scoring() -> None:
-    assert len(ALL_GENRES) == 5
+    assert len(ALL_GENRES) == 4
     pts = [TimeSeriesPoint(date=f"2026-01-{i+1:02d}", value=100.0 - i * 2.5) for i in range(20)]
     ser = MarketSeries(symbol="IGV", source="yfinance", title="SaaS ETF", unit="$", points=pts)
     anomaly_score, viral_score, hook, summary, latest = _analyze_series_anomaly(ser, has_live_headline=True)
@@ -48,7 +48,7 @@ def test_multi_genre_anomaly_scoring() -> None:
 def test_mock_storyboard_7_scenes_and_frame_alignment() -> None:
     candidate = TopicCandidate(
         topic_id="test_t10y2y",
-        genre="macro_markets",
+        genre="markets",
         title="10Y-2Y Yield Curve Inversion",
         hook_angle="Spread flipped positive",
         statistical_summary="T10Y2Y moved from -1.07% to +0.42%.",
@@ -115,7 +115,7 @@ def test_video_job_state_transitions_and_api(tmp_path) -> None:
         job = VideoJob(
             video_id="macro_test_01",
             topic="Fed Liquidity Shock",
-            genre="macro_markets",
+            genre="markets",
             aspect_ratio="9:16",
             status="SCOUTING",
         )

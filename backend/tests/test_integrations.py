@@ -41,7 +41,7 @@ def test_youtube_payload_builder_9x16_and_16x9() -> None:
     job_long = VideoJob(
         video_id="fed_16x9",
         topic="Fed Liquidity Deep Dive",
-        genre="macro_markets",
+        genre="markets",
         aspect_ratio="16:9",
         description="Full macro liquidity breakdown.",
     )
@@ -62,7 +62,7 @@ def test_telegram_callback_handlers_and_webhook_secret(tmp_path, monkeypatch) ->
     job = VideoJob(
         video_id="tg_job_01",
         topic="Treasury Curve Flip",
-        genre="macro_markets",
+        genre="markets",
         aspect_ratio="9:16",
         status="AWAITING_APPROVAL",
         hook_badge="MACRO REGIME FLIP",

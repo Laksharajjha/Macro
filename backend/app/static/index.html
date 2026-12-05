@@ -103,12 +103,11 @@
     </div>
     <div class="controls">
       <select id="genreFilter">
-        <option value="">All 5 Genres</option>
-        <option value="ai_tech">ai_tech</option>
-        <option value="startup_autopsy">startup_autopsy</option>
-        <option value="crypto_onchain">crypto_onchain</option>
-        <option value="macro_markets">macro_markets</option>
-        <option value="geopolitics_supply">geopolitics_supply</option>
+        <option value="">All 4 Editorial Pillars</option>
+        <option value="ai_tech">ai_tech (AI &amp; Frontier Tech)</option>
+        <option value="geopolitics_macro">geopolitics_macro (Geopolitics &amp; Global Economy)</option>
+        <option value="business_strategy">business_strategy (Business Strategy &amp; Power Plays)</option>
+        <option value="markets">markets (High-Signal Market Catalysts)</option>
       </select>
       <button class="btn-cyan" onclick="scanTrending()">Scan Trending Topics</button>
     </div>
@@ -117,9 +116,9 @@
   <div class="panel" style="margin-bottom: 24px;">
     <h2>Custom Topic Generator</h2>
     <div class="controls">
-      <input id="customTopic" type="text" placeholder="e.g. US 10Y-2Y Treasury Yield Curve Inversion vs S&P 500" />
-      <button class="btn-cyan" onclick="createJob(document.getElementById('customTopic').value, 'macro_markets', '9:16', 35)">Generate Short (9:16)</button>
-      <button class="btn-gold" onclick="createJob(document.getElementById('customTopic').value, 'macro_markets', '16:9', 60)">Generate Deep-Dive (16:9)</button>
+      <input id="customTopic" type="text" placeholder="e.g. Why Open-Weight AI Models Are Disrupting Cloud Margins" />
+      <button class="btn-cyan" onclick="createJob(document.getElementById('customTopic').value, document.getElementById('genreFilter').value || 'ai_tech', '9:16', 35)">Generate Short (9:16)</button>
+      <button class="btn-gold" onclick="createJob(document.getElementById('customTopic').value, document.getElementById('genreFilter').value || 'ai_tech', '16:9', 60)">Generate Deep-Dive (16:9)</button>
     </div>
   </div>
 

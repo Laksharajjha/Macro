@@ -1,4 +1,4 @@
-"""Multi-Genre Data Scout: live trend & anomaly discovery across 5 high-RPM genres."""
+"""Multi-Pillar Data Scout: live trend & anomaly discovery across 4 editorial domains."""
 
 from __future__ import annotations
 
@@ -20,19 +20,34 @@ logger = logging.getLogger(__name__)
 
 Genre = Literal[
     "ai_tech",
-    "startup_autopsy",
-    "crypto_onchain",
-    "macro_markets",
-    "geopolitics_supply",
+    "geopolitics_macro",
+    "business_strategy",
+    "markets",
 ]
 
 ALL_GENRES: tuple[Genre, ...] = (
     "ai_tech",
-    "startup_autopsy",
-    "crypto_onchain",
-    "macro_markets",
-    "geopolitics_supply",
+    "geopolitics_macro",
+    "business_strategy",
+    "markets",
 )
+
+_LEGACY_GENRE_MAP: dict[str, Genre] = {
+    "ai_tech": "ai_tech",
+    "geopolitics_macro": "geopolitics_macro",
+    "geopolitics_supply": "geopolitics_macro",
+    "business_strategy": "business_strategy",
+    "startup_autopsy": "business_strategy",
+    "markets": "markets",
+    "macro_markets": "markets",
+    "crypto_onchain": "markets",
+}
+
+
+def normalize_genre(raw: str | None) -> Genre | None:
+    if not raw:
+        return None
+    return _LEGACY_GENRE_MAP.get(raw.strip().lower(), "markets")
 
 
 class TimeSeriesPoint(BaseModel):
@@ -46,17 +61,17 @@ class MarketSeries(BaseModel):
     """Normalized time series returned by any Data Scout connector."""
 
     symbol: str
-    source: Literal["yfinance", "fred", "coingecko", "sec_edgar"]
+    source: Literal["yfinance", "fred", "coingecko", "sec_edgar", "hackernews", "github"]
     title: str
     unit: str = ""
     points: list[TimeSeriesPoint] = Field(default_factory=list)
 
 
 class TopicCandidate(BaseModel):
-    """Ranked anomaly or user-requested topic ready for Analyst scriptwriting."""
+    """Ranked anomaly or editorial story ready for Analyst scriptwriting."""
 
     topic_id: str
-    genre: Genre = "macro_markets"
+    genre: Genre = "markets"
     title: str
     hook_angle: str
     statistical_summary: str
@@ -153,52 +168,8 @@ def fetch_fred_series(
     )
 
 
-def fetch_coingecko_chart(
-    coin_id: str = "bitcoin",
-    vs_currency: str = "usd",
-    days: int = 365,
-    title: str | None = None,
-) -> MarketSeries:
-    """Fetch historical market chart prices from CoinGecko public API."""
-    url = f"https://api.coingecko.com/api/v3/coins/{coin_id}/market_chart"
-    with httpx.Client(timeout=15.0) as client:
-        resp = client.get(url, params={"vs_currency": vs_currency, "days": days})
-        resp.raise_for_status()
-        data = resp.json()
-
-    points: list[TimeSeriesPoint] = []
-    for ts_ms, price in data.get("prices", []):
-        dt = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d")
-        points.append(TimeSeriesPoint(date=dt, value=round(float(price), 2)))
-
-    return MarketSeries(
-        symbol=f"{coin_id.upper()}-{vs_currency.upper()}",
-        source="coingecko",
-        title=title or f"{coin_id.capitalize()} Price",
-        unit="$",
-        points=points,
-    )
-
-
-def fetch_coingecko_trending() -> list[dict[str, Any]]:
-    """Fetch trending coins from CoinGecko /search/trending."""
-    url = "https://api.coingecko.com/api/v3/search/trending"
-    with httpx.Client(timeout=10.0) as client:
-        resp = client.get(url)
-        resp.raise_for_status()
-        data = resp.json()
-    return [
-        {
-            "name": c.get("item", {}).get("name"),
-            "symbol": c.get("item", {}).get("symbol"),
-            "market_cap_rank": c.get("item", {}).get("market_cap_rank"),
-        }
-        for c in data.get("coins", [])[:5]
-    ]
-
-
-def fetch_hackernews_top(limit: int = 6) -> list[dict[str, Any]]:
-    """Fetch top HackerNews AI/tech stories via Firebase API."""
+def fetch_hackernews_top(limit: int = 10) -> list[dict[str, Any]]:
+    """Fetch top HackerNews stories via Firebase API."""
     with httpx.Client(timeout=10.0) as client:
         ids_resp = client.get("https://hacker-news.firebaseio.com/v0/topstories.json")
         ids_resp.raise_for_status()
@@ -213,6 +184,7 @@ def fetch_hackernews_top(limit: int = 6) -> list[dict[str, Any]]:
                         {
                             "title": item["title"],
                             "score": item.get("score", 0),
+                            "descendants": item.get("descendants", 0),
                             "url": item.get("url", ""),
                         }
                     )
@@ -220,11 +192,11 @@ def fetch_hackernews_top(limit: int = 6) -> list[dict[str, Any]]:
 
 
 def fetch_github_trending_ai(limit: int = 5) -> list[dict[str, Any]]:
-    """Fetch fast-growing AI/dev repositories from GitHub Search API."""
+    """Fetch fast-growing AI/robotics/infra repositories from GitHub Search API."""
     since_date = (datetime.now(timezone.utc) - timedelta(days=14)).strftime("%Y-%m-%d")
     url = "https://api.github.com/search/repositories"
     params = {
-        "q": f"ai OR llm pushed:>{since_date} stars:>1000",
+        "q": f"ai OR llm OR robotics pushed:>{since_date} stars:>1000",
         "sort": "stars",
         "order": "desc",
         "per_page": limit,
@@ -244,9 +216,9 @@ def fetch_github_trending_ai(limit: int = 5) -> list[dict[str, Any]]:
     ]
 
 
-def fetch_google_news_business(limit: int = 6) -> list[str]:
-    """Fetch breaking macro/business headlines from Google News RSS."""
-    url = "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en"
+def fetch_google_news_rss(topic: str = "WORLD", limit: int = 6) -> list[str]:
+    """Fetch breaking headlines from Google News RSS for a given section (WORLD, BUSINESS, TECHNOLOGY)."""
+    url = f"https://news.google.com/rss/headlines/section/topic/{topic}?hl=en-US&gl=US&ceid=US:en"
     with httpx.Client(timeout=10.0, follow_redirects=True) as client:
         resp = client.get(url)
         resp.raise_for_status()
@@ -258,46 +230,8 @@ def fetch_google_news_business(limit: int = 6) -> list[str]:
     return titles
 
 
-def fetch_sec_edgar_company_facts(
-    cik: str,
-    tag: str = "Revenues",
-    taxonomy: str = "us-gaap",
-    limit: int = 24,
-) -> MarketSeries:
-    """Fetch XBRL company facts from SEC EDGAR API."""
-    padded_cik = cik.zfill(10)
-    url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{padded_cik}.json"
-    headers = {"User-Agent": settings.sec_user_agent, "Accept": "application/json"}
-    with httpx.Client(timeout=20.0) as client:
-        resp = client.get(url, headers=headers)
-        resp.raise_for_status()
-        payload = resp.json()
-
-    entity_name = payload.get("entityName", f"CIK {padded_cik}")
-    facts = payload.get("facts", {}).get(taxonomy, {}).get(tag, {}).get("units", {})
-    usd_facts = facts.get("USD") or next(iter(facts.values()), [])
-
-    seen_dates: dict[str, float] = {}
-    for item in usd_facts:
-        end_date = item.get("end")
-        val = item.get("val")
-        if end_date and isinstance(val, (int, float)):
-            seen_dates[end_date] = float(val)
-
-    sorted_items = sorted(seen_dates.items(), key=lambda x: x[0])[-limit:]
-    points = [TimeSeriesPoint(date=d, value=round(v / 1e9, 3)) for d, v in sorted_items]
-
-    return MarketSeries(
-        symbol=f"CIK{padded_cik}:{tag}",
-        source="sec_edgar",
-        title=f"{entity_name} {tag}",
-        unit="$B",
-        points=points,
-    )
-
-
 def search_sec_recent_filings(
-    query: str = "restructuring layoff",
+    query: str = "restructuring acquisition pivot",
     limit: int = 5,
 ) -> list[dict[str, Any]]:
     """Search recent SEC EDGAR 8-K/10-K filings via EFTS search index."""
@@ -359,7 +293,7 @@ def _analyze_series_anomaly(
     reasons: list[str] = []
     if abs(day_move_pct) > 3.5:
         score += abs(day_move_pct) * 2.5
-        reasons.append(f"{day_move_pct:+.1f}% 24h move")
+        reasons.append(f"{day_move_pct:+.1f}% 24h shift")
     if drawdown_30_pct > 10.0:
         score += drawdown_30_pct * 1.4
         reasons.append(f"{drawdown_30_pct:.1f}% 30d drop from {peak_30:.2f}")
@@ -375,7 +309,7 @@ def _analyze_series_anomaly(
     if is_extreme:
         score += 25.0
         pos_label = "multi-year high" if pct_rank >= 0.92 else "multi-year low"
-        reasons.append(f"trading near {pos_label} ({latest:.2f}{series.unit})")
+        reasons.append(f"at {pos_label} ({latest:.2f}{series.unit})")
 
     if not reasons:
         mean_val = sum(values) / len(values)
@@ -384,13 +318,12 @@ def _analyze_series_anomaly(
         score = z * 15.0
         reasons.append(f"{z:.1f} sigma from period mean ({mean_val:.2f}{series.unit})")
 
-    # Viral potential score (0-100): recency + anomaly magnitude + contrarian shock + news catalyst
     recency_pts = min(25.0, abs(day_move_pct) * 4.0 + (10.0 if has_live_headline else 0.0))
     magnitude_pts = min(45.0, score * 0.55)
     contrarian_pts = 20.0 if (regime_flip or drawdown_pct > 15.0 or is_extreme) else 8.0
     viral_score = round(min(99.0, max(15.0, recency_pts + magnitude_pts + contrarian_pts)), 1)
 
-    hook_angle = f"{series.title} just hit {latest:.2f}{series.unit} — " + "; ".join(reasons)
+    hook_angle = f"{series.title} reached {latest:.2f}{series.unit} — " + "; ".join(reasons)
     summary = (
         f"{series.title} ({series.symbol}) latest={latest:.2f}{series.unit}, "
         f"min={full_min:.2f}, max={full_max:.2f}, 30d_drop={drawdown_30_pct:.1f}%, "
@@ -399,188 +332,339 @@ def _analyze_series_anomaly(
     return round(score, 2), viral_score, hook_angle, summary, latest
 
 
-def _fetch_genre_context_headlines(genre: Genre) -> list[str]:
-    """Best-effort live headline/signal fetch per genre."""
+def _scout_ai_tech_stories() -> list[TopicCandidate]:
+    """Pillar 1: AI & Frontier Tech (model releases, compute/chips, robotics, dev infra)."""
+    candidates: list[TopicCandidate] = []
+    headlines: list[str] = []
+    top_hn: dict[str, Any] | None = None
     try:
-        if genre == "ai_tech":
-            stories = fetch_hackernews_top(limit=4)
-            return [f"HN ({s['score']} pts): {s['title']}" for s in stories]
-        if genre == "startup_autopsy":
-            filings = search_sec_recent_filings("restructuring layoff", limit=3)
-            return [
+        stories = fetch_hackernews_top(limit=12)
+        ai_kw = ("ai", "llm", "model", "gpu", "chip", "robot", "agent", "openai", "anthropic", "nvidia", "deep", "compute")
+        ai_stories = [s for s in stories if any(k in s["title"].lower() for k in ai_kw)]
+        pool = ai_stories or stories
+        if pool:
+            top_hn = max(pool, key=lambda s: s.get("score", 0))
+            headlines = [f"HN ({s['score']} pts): {s['title']}" for s in pool[:4]]
+    except Exception as exc:
+        logger.debug("HN fetch failed: %s", exc)
+
+    try:
+        gh_repos = fetch_github_trending_ai(limit=3)
+        headlines.extend([f"GitHub ({r['stars']:,}★): {r['full_name']}" for r in gh_repos])
+    except Exception as exc:
+        logger.debug("GitHub fetch failed: %s", exc)
+
+    if top_hn:
+        pts = float(top_hn.get("score", 250))
+        title_clean = top_hn["title"][:82]
+        candidates.append(
+            TopicCandidate(
+                topic_id="ai_tech_hn_breakout",
+                genre="ai_tech",
+                title=title_clean,
+                hook_angle=f"Surging to {int(pts)} points on Hacker News: {title_clean}",
+                statistical_summary=f"Developer & AI community velocity spike ({int(pts)} pts, {top_hn.get('descendants', 0)} comments).",
+                anomaly_score=round(pts * 0.4, 2),
+                viral_potential_score=min(96.0, round(62.0 + min(34.0, pts / 15.0), 1)),
+                primary_metric_value=pts,
+                primary_metric_unit=" pts",
+                news_headlines=headlines,
+                series=[],
+            )
+        )
+
+    for sym, title, unit in [("NVDA", "AI Compute & GPU Demand Proxy (NVDA)", "$"), ("AVGO", "Custom AI Silicon Infra (AVGO)", "$")]:
+        try:
+            ser = fetch_yfinance_series(sym, period="1y", interval="1d", title=title, unit=unit, max_points=45)
+            if len(ser.points) >= 10:
+                score, viral, hook, summary, latest = _analyze_series_anomaly(ser, has_live_headline=bool(headlines))
+                candidates.append(
+                    TopicCandidate(
+                        topic_id=f"ai_tech_{sym.lower()}",
+                        genre="ai_tech",
+                        title=f"AI Infrastructure Shift: {title}",
+                        hook_angle=hook,
+                        statistical_summary=summary,
+                        anomaly_score=score,
+                        viral_potential_score=viral,
+                        primary_metric_value=latest,
+                        primary_metric_unit=unit,
+                        news_headlines=headlines,
+                        series=[ser],
+                    )
+                )
+        except Exception as exc:
+            logger.debug("ai_tech series %s skipped: %s", sym, exc)
+
+    return candidates
+
+
+def _scout_geopolitics_macro_stories() -> list[TopicCandidate]:
+    """Pillar 2: Geopolitics & Global Economy (supply chains, energy, central banks, India/global growth)."""
+    candidates: list[TopicCandidate] = []
+    headlines: list[str] = []
+    try:
+        headlines = fetch_google_news_rss("WORLD", limit=4) + fetch_google_news_rss("BUSINESS", limit=3)
+    except Exception as exc:
+        logger.debug("Google News RSS failed: %s", exc)
+
+    watchlist = [
+        ("yfinance", "CL=F", "Global Crude Oil Supply Shock (WTI)", "$"),
+        ("yfinance", "TSM", "Taiwan Semiconductor Supply Chain Bottleneck", "$"),
+        ("yfinance", "^NSEI", "India Macro Growth Benchmark (Nifty 50)", ""),
+        ("fred", "FEDFUNDS", "Federal Reserve Policy Rate Regime", "%"),
+        ("fred", "CPIAUCSL", "US Consumer Inflation Trajectory (CPI)", "idx"),
+    ]
+    for source, sym, title, unit in watchlist:
+        try:
+            ser = (
+                fetch_fred_series(sym, limit=45, title=title, unit=unit)
+                if source == "fred"
+                else fetch_yfinance_series(sym, period="1y", interval="1d", title=title, unit=unit, max_points=45)
+            )
+            if len(ser.points) < 10:
+                continue
+            score, viral, hook, summary, latest = _analyze_series_anomaly(ser, has_live_headline=bool(headlines))
+            candidates.append(
+                TopicCandidate(
+                    topic_id=f"geopolitics_{sym.lower().replace('^', '').replace('=', '')}",
+                    genre="geopolitics_macro",
+                    title=title,
+                    hook_angle=hook,
+                    statistical_summary=summary,
+                    anomaly_score=score,
+                    viral_potential_score=viral,
+                    primary_metric_value=latest,
+                    primary_metric_unit=unit,
+                    news_headlines=headlines[:5],
+                    series=[ser],
+                )
+            )
+        except Exception as exc:
+            logger.debug("geopolitics_macro %s skipped: %s", sym, exc)
+
+    if headlines and not candidates:
+        candidates.append(
+            TopicCandidate(
+                topic_id="geopolitics_breaking_macro",
+                genre="geopolitics_macro",
+                title=headlines[0][:85],
+                hook_angle=f"Global macro shift: {headlines[0][:85]}",
+                statistical_summary="Breaking global economy & supply-chain catalyst.",
+                anomaly_score=45.0,
+                viral_potential_score=78.0,
+                primary_metric_value=1.0,
+                primary_metric_unit="",
+                news_headlines=headlines,
+                series=[],
+            )
+        )
+    return candidates
+
+
+def _scout_business_strategy_stories() -> list[TopicCandidate]:
+    """Pillar 3: Business Strategy & Tech Power Plays (corporate pivots, unit economics, startup vs incumbent)."""
+    candidates: list[TopicCandidate] = []
+    headlines: list[str] = []
+    try:
+        filings = search_sec_recent_filings("restructuring acquisition pivot", limit=4)
+        headlines.extend(
+            [
                 f"SEC {f['form']} ({f['file_date']}): {', '.join(f['display_names'][:1])}"
                 for f in filings
                 if f.get("display_names")
             ]
-        if genre == "crypto_onchain":
-            trending = fetch_coingecko_trending()
-            return [f"CoinGecko Trending: {c['name']} ({c['symbol']})" for c in trending[:4]]
-        if genre == "geopolitics_supply":
-            return fetch_google_news_business(limit=4)
+        )
     except Exception as exc:
-        logger.debug("Optional headline fetch failed for %s: %s", genre, exc)
-    return []
+        logger.debug("SEC EDGAR search failed: %s", exc)
+
+    try:
+        hn = fetch_hackernews_top(limit=10)
+        biz_kw = ("startup", "saas", "revenue", "pricing", "layoff", "acquisition", "pivot", "margin", "cloud")
+        biz_stories = [s for s in hn if any(k in s["title"].lower() for k in biz_kw)]
+        headlines.extend([f"HN ({s['score']} pts): {s['title']}" for s in biz_stories[:3]])
+    except Exception as exc:
+        logger.debug("HN business fetch failed: %s", exc)
+
+    for sym, title, unit in [
+        ("IGV", "Enterprise SaaS Valuation & Margin Reset (IGV)", "$"),
+        ("WCLD", "Cloud Software Unit Economics Shift (WCLD)", "$"),
+    ]:
+        try:
+            ser = fetch_yfinance_series(sym, period="1y", interval="1d", title=title, unit=unit, max_points=45)
+            if len(ser.points) < 10:
+                continue
+            score, viral, hook, summary, latest = _analyze_series_anomaly(ser, has_live_headline=bool(headlines))
+            candidates.append(
+                TopicCandidate(
+                    topic_id=f"biz_{sym.lower()}",
+                    genre="business_strategy",
+                    title=title,
+                    hook_angle=hook,
+                    statistical_summary=summary,
+                    anomaly_score=score,
+                    viral_potential_score=viral,
+                    primary_metric_value=latest,
+                    primary_metric_unit=unit,
+                    news_headlines=headlines,
+                    series=[ser],
+                )
+            )
+        except Exception as exc:
+            logger.debug("business_strategy %s skipped: %s", sym, exc)
+
+    return candidates
+
+
+def _scout_high_signal_market_catalysts() -> list[TopicCandidate]:
+    """Pillar 4: High-Signal Market Catalysts (macro-driven inflection events only)."""
+    candidates: list[TopicCandidate] = []
+    watchlist = [
+        ("fred", "T10Y2Y", "10Y-2Y Treasury Yield Curve Inversion Signal", "%"),
+        ("fred", "DRCCLACBS", "US Consumer Credit Card Delinquency Surge", "%"),
+        ("yfinance", "^TNX", "10-Year Treasury Yield Shock", "%"),
+        ("yfinance", "GC=F", "Gold Safe-Haven Breakout", "$"),
+        ("yfinance", "BTC-USD", "Bitcoin Institutional Liquidity Catalyst", "$"),
+    ]
+    for source, sym, title, unit in watchlist:
+        try:
+            ser = (
+                fetch_fred_series(sym, limit=60, title=title, unit=unit)
+                if source == "fred"
+                else fetch_yfinance_series(sym, period="2y", interval="1d", title=title, unit=unit, max_points=60)
+            )
+            if len(ser.points) < 10:
+                continue
+            score, viral, hook, summary, latest = _analyze_series_anomaly(ser)
+            candidates.append(
+                TopicCandidate(
+                    topic_id=f"markets_{sym.lower().replace('^', '').replace('=', '').replace('-', '_')}",
+                    genre="markets",
+                    title=title,
+                    hook_angle=hook,
+                    statistical_summary=summary,
+                    anomaly_score=score,
+                    viral_potential_score=viral,
+                    primary_metric_value=latest,
+                    primary_metric_unit=unit,
+                    news_headlines=[],
+                    series=[ser],
+                )
+            )
+        except Exception as exc:
+            logger.debug("markets %s skipped: %s", sym, exc)
+
+    return candidates
 
 
 def discover_anomalies(
     max_candidates: int = 8,
-    genre: Genre | None = None,
+    genre: str | None = None,
 ) -> list[TopicCandidate]:
-    """Scan curated 5-genre watchlist and return TopicCandidates ranked by viral_potential_score."""
-    watchlist: list[tuple[Genre, str, str, str, str]] = [
-        # 1. ai_tech
-        ("ai_tech", "yfinance", "NVDA", "NVIDIA Corporation", "$"),
-        ("ai_tech", "yfinance", "MSFT", "Microsoft Corporation", "$"),
-        ("ai_tech", "yfinance", "AVGO", "Broadcom Inc.", "$"),
-        ("ai_tech", "yfinance", "AMD", "Advanced Micro Devices", "$"),
-        ("ai_tech", "yfinance", "PLTR", "Palantir Technologies", "$"),
-        # 2. startup_autopsy
-        ("startup_autopsy", "yfinance", "IGV", "iShares Tech-Software (SaaS) ETF", "$"),
-        ("startup_autopsy", "yfinance", "WCLD", "WisdomTree Cloud Computing ETF", "$"),
-        # 3. crypto_onchain
-        ("crypto_onchain", "yfinance", "BTC-USD", "Bitcoin USD", "$"),
-        ("crypto_onchain", "yfinance", "ETH-USD", "Ethereum USD", "$"),
-        ("crypto_onchain", "yfinance", "SOL-USD", "Solana USD", "$"),
-        # 4. macro_markets
-        ("macro_markets", "fred", "T10Y2Y", "10Y-2Y Treasury Spread", "%"),
-        ("macro_markets", "fred", "FEDFUNDS", "Effective Federal Funds Rate", "%"),
-        ("macro_markets", "fred", "DRCCLACBS", "US Credit Card Delinquency Rate", "%"),
-        ("macro_markets", "fred", "UNRATE", "US Unemployment Rate", "%"),
-        ("macro_markets", "yfinance", "^GSPC", "S&P 500 Index", ""),
-        ("macro_markets", "yfinance", "^TNX", "10-Year Treasury Yield", "%"),
-        ("macro_markets", "yfinance", "GC=F", "Gold Futures", "$"),
-        # 5. geopolitics_supply
-        ("geopolitics_supply", "yfinance", "CL=F", "WTI Crude Oil Futures", "$"),
-        ("geopolitics_supply", "yfinance", "NG=F", "Natural Gas Futures", "$"),
-        ("geopolitics_supply", "yfinance", "TSM", "TSMC (Taiwan Semiconductor)", "$"),
-        ("geopolitics_supply", "yfinance", "ASML", "ASML Holding", "$"),
-    ]
+    """Scan across the 4 editorial pillars with balanced round-robin rotation."""
+    target_genre = normalize_genre(genre)
 
-    if genre is not None:
-        watchlist = [w for w in watchlist if w[0] == genre]
+    pillar_scouts = {
+        "ai_tech": _scout_ai_tech_stories,
+        "geopolitics_macro": _scout_geopolitics_macro_stories,
+        "business_strategy": _scout_business_strategy_stories,
+        "markets": _scout_high_signal_market_catalysts,
+    }
 
-    genre_headlines: dict[Genre, list[str]] = {}
-    for g in ({w[0] for w in watchlist}):
-        genre_headlines[g] = _fetch_genre_context_headlines(g)
+    if target_genre is not None:
+        items = pillar_scouts[target_genre]()
+        items.sort(key=lambda c: (c.viral_potential_score, c.anomaly_score), reverse=True)
+        return items[:max_candidates]
 
-    candidates: list[TopicCandidate] = []
-    for item_genre, source, symbol, title, unit in watchlist:
-        try:
-            if source == "fred":
-                series = fetch_fred_series(symbol, limit=60, title=title, unit=unit)
-            else:
-                series = fetch_yfinance_series(
-                    symbol, period="2y", interval="1d", title=title, unit=unit, max_points=60
-                )
-            if len(series.points) < 10:
-                continue
+    # Round-robin rotation across all 4 pillars so no single stock category dominates
+    buckets: list[list[TopicCandidate]] = []
+    for g in ALL_GENRES:
+        items = pillar_scouts[g]()
+        items.sort(key=lambda c: (c.viral_potential_score, c.anomaly_score), reverse=True)
+        if items:
+            buckets.append(items)
 
-            headlines = genre_headlines.get(item_genre, [])
-            score, viral_score, hook, summary, latest = _analyze_series_anomaly(
-                series, has_live_headline=bool(headlines)
-            )
-            candidates.append(
-                TopicCandidate(
-                    topic_id=f"{item_genre}_{symbol.lower().replace('^', '').replace('=', '').replace('-', '_')}",
-                    genre=item_genre,
-                    title=f"{title}: Why This Signal Matters Now",
-                    hook_angle=hook,
-                    statistical_summary=summary,
-                    anomaly_score=score,
-                    viral_potential_score=viral_score,
-                    primary_metric_value=latest,
-                    primary_metric_unit=unit,
-                    news_headlines=headlines,
-                    series=[series],
-                )
-            )
-        except Exception as exc:
-            logger.warning("Skipping %s (%s/%s): %s", symbol, item_genre, source, exc)
+    rotated: list[TopicCandidate] = []
+    idx = 0
+    while len(rotated) < max_candidates and any(idx < len(b) for b in buckets):
+        for b in buckets:
+            if idx < len(b) and len(rotated) < max_candidates:
+                rotated.append(b[idx])
+        idx += 1
 
-    candidates.sort(key=lambda c: (c.viral_potential_score, c.anomaly_score), reverse=True)
-    return candidates[:max_candidates]
+    return rotated
 
 
 def build_topic_candidate_for_query(
     topic: str,
-    genre: Genre = "macro_markets",
+    genre: str = "markets",
 ) -> TopicCandidate:
-    """Fetch relevant verified macro/market series for a custom user topic."""
+    """Fetch relevant verified data for a custom user topic across the 4 editorial pillars."""
     lower = topic.lower()
+    inferred_genre: Genre = normalize_genre(genre) or "markets"
     series_list: list[MarketSeries] = []
-    inferred_genre: Genre = genre
-
     fetch_plan: list[tuple[str, str, str, str]] = []
-    if any(k in lower for k in ["10y", "2y", "yield", "curve", "inversion", "treasury"]):
-        fetch_plan.append(("fred", "T10Y2Y", "10Y-2Y Treasury Yield Spread", "%"))
-        inferred_genre = "macro_markets"
-    if any(k in lower for k in ["s&p", "sp500", "500", "equity", "stock"]):
-        fetch_plan.append(("yfinance", "^GSPC", "S&P 500 Index", ""))
-    if any(k in lower for k in ["fed", "rate", "powell", "fomc"]):
-        fetch_plan.append(("fred", "FEDFUNDS", "Federal Funds Rate", "%"))
-    if any(k in lower for k in ["saas", "software", "igv", "zirp", "startup"]):
-        fetch_plan.append(("yfinance", "IGV", "iShares Tech-Software ETF", "$"))
-        inferred_genre = "startup_autopsy"
-    if any(k in lower for k in ["ai", "nvda", "nvidia", "chip", "semiconductor"]):
-        fetch_plan.append(("yfinance", "NVDA", "NVIDIA Corporation", "$"))
+
+    if any(k in lower for k in ["ai", "llm", "robot", "nvidia", "nvda", "chip", "compute", "openai", "anthropic"]):
         inferred_genre = "ai_tech"
-    if any(k in lower for k in ["btc", "bitcoin", "crypto", "eth", "sol"]):
-        fetch_plan.append(("yfinance", "BTC-USD", "Bitcoin USD", "$"))
-        inferred_genre = "crypto_onchain"
-    if any(k in lower for k in ["oil", "crude", "energy", "tsmc", "geopolit", "supply"]):
+        fetch_plan.append(("yfinance", "NVDA", "AI Compute Infra Proxy (NVDA)", "$"))
+    elif any(k in lower for k in ["geopolit", "supply", "oil", "crude", "energy", "india", "china", "tariff", "trade", "tsmc"]):
+        inferred_genre = "geopolitics_macro"
         fetch_plan.append(("yfinance", "CL=F", "WTI Crude Oil Futures", "$"))
-        inferred_genre = "geopolitics_supply"
+    elif any(k in lower for k in ["saas", "startup", "strategy", "pivot", "margin", "layoff", "incumbent", "unit economics"]):
+        inferred_genre = "business_strategy"
+        fetch_plan.append(("yfinance", "IGV", "Enterprise SaaS Benchmark (IGV)", "$"))
+    elif any(k in lower for k in ["10y", "2y", "yield", "curve", "inversion", "treasury", "fed", "btc", "gold"]):
+        inferred_genre = "markets"
+        fetch_plan.append(("fred", "T10Y2Y", "10Y-2Y Treasury Yield Spread", "%"))
 
     if not fetch_plan:
-        fetch_plan = [
-            ("fred", "T10Y2Y", "10Y-2Y Treasury Yield Spread", "%"),
-            ("yfinance", "^GSPC", "S&P 500 Index", ""),
-        ]
+        fetch_plan = [("fred", "T10Y2Y", "10Y-2Y Treasury Yield Spread", "%")]
 
     for source, symbol, title, unit in fetch_plan:
         try:
-            if source == "fred":
-                ser = fetch_fred_series(symbol, limit=36, title=title, unit=unit)
-            else:
-                ser = fetch_yfinance_series(
-                    symbol, period="2y", interval="1wk", title=title, unit=unit, max_points=36
-                )
+            ser = (
+                fetch_fred_series(symbol, limit=36, title=title, unit=unit)
+                if source == "fred"
+                else fetch_yfinance_series(symbol, period="1y", interval="1wk", title=title, unit=unit, max_points=36)
+            )
             if ser.points:
                 series_list.append(ser)
         except Exception as exc:
             logger.warning("Failed fetching %s for topic '%s': %s", symbol, topic, exc)
 
-    if not series_list:
-        series_list.append(
-            MarketSeries(
-                symbol="T10Y2Y",
-                source="fred",
-                title="10Y-2Y Treasury Yield Spread",
-                unit="%",
-                points=[
-                    TimeSeriesPoint(date="2022-07-01", value=-0.22),
-                    TimeSeriesPoint(date="2023-03-01", value=-1.07),
-                    TimeSeriesPoint(date="2023-10-01", value=-0.19),
-                    TimeSeriesPoint(date="2024-09-01", value=0.05),
-                    TimeSeriesPoint(date="2025-06-01", value=0.42),
-                    TimeSeriesPoint(date="2026-03-01", value=0.68),
-                ],
-            )
-        )
+    headlines: list[str] = []
+    try:
+        if inferred_genre == "ai_tech":
+            headlines = [f"HN: {s['title']}" for s in fetch_hackernews_top(limit=4)]
+        elif inferred_genre == "geopolitics_macro":
+            headlines = fetch_google_news_rss("WORLD", limit=4)
+        elif inferred_genre == "business_strategy":
+            headlines = fetch_google_news_rss("BUSINESS", limit=4)
+    except Exception:
+        pass
 
-    primary = series_list[0]
-    score, viral_score, hook, summary, latest = _analyze_series_anomaly(primary)
+    if series_list:
+        primary = series_list[0]
+        score, viral_score, hook, summary, latest = _analyze_series_anomaly(
+            primary, has_live_headline=bool(headlines)
+        )
+    else:
+        score, viral_score, latest = 45.0, 75.0, 1.0
+        hook = f"Key shift in {topic}"
+        summary = f"Editorial breakdown of {topic} ({inferred_genre})."
+
     slug = "".join(c if c.isalnum() else "_" for c in topic.lower()).strip("_")[:40]
     return TopicCandidate(
-        topic_id=f"topic_{slug or 'macro'}",
+        topic_id=f"{inferred_genre}_{slug or 'story'}",
         genre=inferred_genre,
         title=topic,
-        hook_angle=hook or f"Data breakdown of {topic}",
+        hook_angle=hook,
         statistical_summary=summary,
         anomaly_score=score,
         viral_potential_score=viral_score,
         primary_metric_value=latest,
-        primary_metric_unit=primary.unit,
-        news_headlines=_fetch_genre_context_headlines(inferred_genre),
+        primary_metric_unit=series_list[0].unit if series_list else "",
+        news_headlines=headlines,
         series=series_list,
     )

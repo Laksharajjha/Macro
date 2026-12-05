@@ -88,7 +88,7 @@ def main() -> int:
         logger.info("Fetching verified market data for topic: %s", args.topic)
         candidate = build_topic_candidate_for_query(
             args.topic,
-            genre=args.genre or "macro_markets",
+            genre=args.genre or "markets",
         )
         logger.info(
             "Prepared TopicCandidate %s [%s] with %d series",
