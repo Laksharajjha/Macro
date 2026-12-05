@@ -52,14 +52,44 @@ def run_render_mode(
     topic: str,
 ) -> int:
     Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        job = db.get(VideoJob, job_id) if job_id else None
+    active_job_id = job_id
 
-        # 1. Data Scout
+    # 1. Short-lived DB session: load or create VideoJob and mark RENDERING, then close before pipeline.
+    with SessionLocal() as db:
+        job = db.get(VideoJob, active_job_id) if active_job_id else None
+        if not job:
+            job = VideoJob(
+                video_id="pending_cloud_job",
+                topic=topic.strip() or "Auto-Discover Macro Signal",
+                genre=genre or "markets",
+                aspect_ratio=aspect_ratio,
+                status="RENDERING",
+                github_run_id=os.getenv("GITHUB_RUN_ID") or None,
+            )
+            db.add(job)
+        else:
+            job.aspect_ratio = aspect_ratio
+            if genre:
+                job.genre = genre
+            if topic.strip():
+                job.topic = topic.strip()
+            job.github_run_id = os.getenv("GITHUB_RUN_ID") or job.github_run_id
+            job.status = "RENDERING"
+        db.commit()
+        db.refresh(job)
+        active_job_id = job.id
+        job_topic = job.topic
+        job_genre = job.genre
+
+    try:
+        # 2. Data Scout (no DB session open)
         if topic.strip():
             candidate = build_topic_candidate_for_query(
-                topic.strip(), genre=genre or "macro_markets"
+                topic.strip(), genre=genre or job_genre or "markets"
+            )
+        elif job_id and job_topic and job_topic != "Auto-Discover Macro Signal":
+            candidate = build_topic_candidate_for_query(
+                job_topic, genre=genre or job_genre or "markets"
             )
         else:
             candidates = discover_anomalies(max_candidates=5, genre=genre)
@@ -67,54 +97,26 @@ def run_render_mode(
                 raise RuntimeError("discover_anomalies() returned no candidates.")
             candidate = candidates[0]
 
-        if not job:
-            job = VideoJob(
-                video_id=candidate.topic_id,
-                topic=candidate.title,
-                genre=candidate.genre,
-                aspect_ratio=aspect_ratio,
-                status="SCOUTING",
-                github_run_id=os.getenv("GITHUB_RUN_ID") or None,
-            )
-            db.add(job)
-            db.commit()
-            db.refresh(job)
-        else:
-            job.video_id = candidate.topic_id
-            job.genre = candidate.genre
-            job.aspect_ratio = aspect_ratio
-            job.github_run_id = os.getenv("GITHUB_RUN_ID") or job.github_run_id
-            job.status = "SCRIPTING"
-            db.commit()
-
-        # 2. Analyst & QA Schema Validation
+        # 3. Analyst & QA Schema Validation (no DB session open)
         target_seconds = 48 if aspect_ratio == "9:16" else 360
         storyboard = generate_storyboard(
             candidate,
             target_seconds=target_seconds,
             aspect_ratio=aspect_ratio,
         )
-        # Validate roundtrip strictly before rendering
         VideoStoryboard.model_validate_json(storyboard.model_dump_json(by_alias=True))
 
-        job.hook_badge = storyboard.hook_badge
-        job.description = storyboard.description
-        job.status = "AUDIO_SYNC"
-        db.commit()
-
-        # 3. Voice & Alignment
+        # 4. Voice & Alignment (no DB session open)
         storyboard = synthesize_and_align(storyboard, mock_audio=False)
-        job.storyboard_json = storyboard.model_dump_json(by_alias=True, indent=2)
-        job.status = "RENDERING"
-        db.commit()
+        storyboard_json = storyboard.model_dump_json(by_alias=True, indent=2)
 
-        # 4. Thumbnails + Remotion MP4 Render
+        # 5. Thumbnails + Remotion MP4 Render (no DB session open)
         t0_rel, t1_rel = generate_thumbnails(storyboard)
         t0_path = _RENDERER_DIR / "public" / t0_rel
         t1_path = _RENDERER_DIR / "public" / t1_rel
 
         storyboard_path = _RENDERER_DIR / "public" / "sample_storyboard.json"
-        storyboard_path.write_text(job.storyboard_json, encoding="utf-8")
+        storyboard_path.write_text(storyboard_json, encoding="utf-8")
 
         suffix = "9x16" if aspect_ratio == "9:16" else "16x9"
         out_rel = f"out/{storyboard.video_id}_{suffix}.mp4"
@@ -138,20 +140,36 @@ def run_render_mode(
             check=True,
         )
 
-        # 5. Upload temporary release artifacts for cloud publish
-        artifact_tag = f"job-{job.id}"
+        # 6. Upload temporary release artifacts for cloud publish (no DB session open)
+        artifact_tag = f"job-{active_job_id}"
+        uploaded_tag: str | None = None
         if is_github_cloud_configured():
             upload_release_artifacts(artifact_tag, [mp4_path, t0_path, t1_path])
-            job.artifact_tag = artifact_tag
+            uploaded_tag = artifact_tag
 
-        job.video_path = out_rel
-        job.thumb_0_path = t0_rel
-        job.thumb_1_path = t1_rel
-        job.status = "AWAITING_APPROVAL"
-        db.commit()
-        db.refresh(job)
+        # 7. Fresh short-lived DB session: persist outputs & mark AWAITING_APPROVAL
+        with SessionLocal() as db:
+            job = db.get(VideoJob, active_job_id)
+            if not job:
+                raise RuntimeError(f"VideoJob {active_job_id} disappeared during render")
+            job.video_id = candidate.topic_id
+            job.topic = candidate.title
+            job.genre = candidate.genre
+            job.aspect_ratio = aspect_ratio
+            job.hook_badge = storyboard.hook_badge
+            job.description = storyboard.description
+            job.storyboard_json = storyboard_json
+            job.video_path = out_rel
+            job.thumb_0_path = t0_rel
+            job.thumb_1_path = t1_rel
+            if uploaded_tag:
+                job.artifact_tag = uploaded_tag
+            job.status = "AWAITING_APPROVAL"
+            db.commit()
+            db.refresh(job)
+            db.expunge(job)
 
-        # 6. Send Telegram preview card
+        # 8. Send Telegram preview card (DB connection closed)
         asyncio.run(
             send_approval_preview(
                 job=job,
@@ -161,36 +179,42 @@ def run_render_mode(
                 storyboard=storyboard,
             )
         )
-        logger.info("Cloud render complete for job %s (status=AWAITING_APPROVAL)", job.id)
+        logger.info("Cloud render complete for job %s (status=AWAITING_APPROVAL)", active_job_id)
         return 0
     except Exception as exc:
         logger.exception("Cloud render failed")
-        if job_id:
-            j = db.get(VideoJob, job_id)
-            if j:
-                j.status = "FAILED"
-                j.error_message = str(exc)
-                db.commit()
+        if active_job_id:
+            try:
+                with SessionLocal() as err_db:
+                    j = err_db.get(VideoJob, active_job_id)
+                    if j:
+                        j.status = "FAILED"
+                        j.error_message = str(exc)
+                        err_db.commit()
+            except Exception:
+                logger.exception("Failed to mark job %s as FAILED in DB", active_job_id)
         raise
-    finally:
-        db.close()
 
 
 def run_publish_mode(job_id: str) -> int:
     if not job_id:
         raise ValueError("--job-id is required for publish mode")
-    db = SessionLocal()
-    try:
+
+    # 1. Short-lived DB session: read job & storyboard metadata, then close before download/upload
+    with SessionLocal() as db:
         job = db.get(VideoJob, job_id)
         if not job:
             raise RuntimeError(f"VideoJob {job_id} not found")
-
         storyboard = (
             VideoStoryboard.model_validate_json(job.storyboard_json)
             if job.storyboard_json
             else None
         )
         tag = job.artifact_tag or f"job-{job.id}"
+        selected_thumb_idx = job.selected_thumbnail_index
+        db.expunge(job)
+
+    try:
         with tempfile.TemporaryDirectory() as tmpdir:
             assets = download_release_artifacts(tag, Path(tmpdir))
             mp4_files = [p for name, p in assets.items() if name.endswith(".mp4")]
@@ -198,7 +222,7 @@ def run_publish_mode(job_id: str) -> int:
                 raise RuntimeError(f"No MP4 found in release {tag}")
             mp4_path = mp4_files[0]
 
-            thumb_name = f"thumb_{job.selected_thumbnail_index}.png"
+            thumb_name = f"thumb_{selected_thumb_idx}.png"
             thumb_path = assets.get(thumb_name) or assets.get("thumb_0.png")
 
             yt_id = upload_to_youtube(
@@ -207,11 +231,28 @@ def run_publish_mode(job_id: str) -> int:
                 thumb_path=thumb_path,
                 storyboard=storyboard,
             )
-            db.commit()
-            logger.info("Cloud publish complete: job=%s youtube_id=%s", job.id, yt_id)
+
+        # 2. Fresh short-lived DB session: persist PUBLISHED status & youtube_video_id
+        with SessionLocal() as db:
+            persisted = db.get(VideoJob, job_id)
+            if persisted:
+                persisted.youtube_video_id = yt_id
+                persisted.status = "PUBLISHED"
+                db.commit()
+        logger.info("Cloud publish complete: job=%s youtube_id=%s", job_id, yt_id)
         return 0
-    finally:
-        db.close()
+    except Exception as exc:
+        logger.exception("Cloud publish failed for job %s", job_id)
+        try:
+            with SessionLocal() as err_db:
+                j = err_db.get(VideoJob, job_id)
+                if j:
+                    j.status = "FAILED"
+                    j.error_message = str(exc)
+                    err_db.commit()
+        except Exception:
+            logger.exception("Failed to mark job %s as FAILED in DB", job_id)
+        raise
 
 
 def main() -> int:

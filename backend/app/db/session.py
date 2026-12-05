@@ -19,7 +19,8 @@ _connect_args = {"check_same_thread": False} if _is_sqlite else {}
 engine = create_engine(
     _db_url,
     connect_args=_connect_args,
-    pool_pre_ping=not _is_sqlite,
+    pool_pre_ping=True,
+    pool_recycle=240,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
