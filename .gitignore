@@ -19,6 +19,7 @@ renderer/build/
 renderer/out/
 renderer/public/audio/
 renderer/public/thumbs/
+renderer/public/assets/
 .remotion/
 **/.remotion/
 .DS_Store

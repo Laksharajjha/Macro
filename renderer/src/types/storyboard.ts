@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-export const AccentColorSchema = z.enum(["#00F5D4", "#FF4D6D", "#FFB703"]);
+export const AccentColorSchema = z.enum([
+  "#00F5D4",
+  "#FF4D6D",
+  "#FFB703",
+  "#2563EB",
+  "#10B981",
+  "#F59E0B",
+]);
 export type AccentColor = z.infer<typeof AccentColorSchema>;
 
 export const SfxCueSchema = z.enum(["whoosh", "tick", "bass_drop", "none"]);
@@ -11,6 +18,21 @@ export type ComparisonWinner = z.infer<typeof ComparisonWinnerSchema>;
 
 export const AspectRatioSchema = z.enum(["16:9", "9:16"]);
 export type AspectRatio = z.infer<typeof AspectRatioSchema>;
+
+export const TransitionTypeSchema = z.enum([
+  "zoom-in",
+  "slide-up",
+  "whip-pan",
+  "cross-fade",
+]);
+export type TransitionType = z.infer<typeof TransitionTypeSchema>;
+
+export const MediaTreatmentSchema = z.enum([
+  "editorial_duotone",
+  "full_bleed_ken_burns",
+  "split_doc_card",
+]);
+export type MediaTreatment = z.infer<typeof MediaTreatmentSchema>;
 
 export const WordTimestampSchema = z
   .object({
@@ -29,6 +51,7 @@ const baseSceneFields = {
   duration_frames: z.number().int().min(1),
   narration_segment: z.string(),
   sfx_cue: SfxCueSchema,
+  transition_type: TransitionTypeSchema.default("whip-pan"),
 };
 
 export const StatHeroSceneSchema = z.object({
@@ -157,6 +180,115 @@ export const EventTimelineSceneSchema = z.object({
 });
 export type EventTimelineScene = z.infer<typeof EventTimelineSceneSchema>;
 
+// --- 8 Modular Fast-Rendering Beat Components ---
+
+export const MediaFrameCardSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("MediaFrameCard"),
+  query: z.string().min(1),
+  local_path: z.string().default(""),
+  headline: z.string().min(1),
+  sublabel: z.string().default(""),
+  credit: z.string().default(""),
+  treatment: MediaTreatmentSchema.default("full_bleed_ken_burns"),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type MediaFrameCardScene = z.infer<typeof MediaFrameCardSceneSchema>;
+
+export const KineticStatHeroSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("KineticStatHero"),
+  headline: z.string().min(1),
+  sublabel: z.string(),
+  target_value: z.number(),
+  prefix: z.string().default(""),
+  suffix: z.string().default(""),
+  delta_badge: z.string().default(""),
+  trigger_word: z.string().min(1),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type KineticStatHeroScene = z.infer<typeof KineticStatHeroSceneSchema>;
+
+export const SplitVersusClashSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("SplitVersusClash"),
+  title: z.string().min(1),
+  left_header: z.string().min(1),
+  right_header: z.string().min(1),
+  rows: z.array(ComparisonRowSchema).min(1),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type SplitVersusClashScene = z.infer<typeof SplitVersusClashSceneSchema>;
+
+export const NodeFlowDiagramSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("NodeFlowDiagram"),
+  title: z.string().min(1),
+  subtitle: z.string().default(""),
+  nodes: z.array(EntityFlowNodeSchema).min(2),
+  edges: z.array(EntityFlowEdgeSchema).default([]),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type NodeFlowDiagramScene = z.infer<typeof NodeFlowDiagramSceneSchema>;
+
+export const NewspaperHighlightSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("NewspaperHighlight"),
+  source_name: z.string().min(1),
+  date_label: z.string().min(1),
+  headline_text: z.string().min(1),
+  highlight_phrase: z.string(),
+  url_domain: z.string().min(1),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type NewspaperHighlightScene = z.infer<typeof NewspaperHighlightSceneSchema>;
+
+export const ScrubMilestoneSchema = z.object({
+  date: z.string().min(1),
+  headline: z.string().min(1),
+  description: z.string().default(""),
+  impact_label: z.string().min(1),
+  is_negative: z.boolean().default(false),
+  trigger_word: z.string().nullable().optional(),
+});
+export type ScrubMilestone = z.infer<typeof ScrubMilestoneSchema>;
+
+export const ScrubbingTimelineSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("ScrubbingTimeline"),
+  title: z.string().min(1),
+  accent_color: AccentColorSchema.default("#2563EB"),
+  events: z.array(ScrubMilestoneSchema).min(2),
+});
+export type ScrubbingTimelineScene = z.infer<typeof ScrubbingTimelineSceneSchema>;
+
+export const TerminalLineSchema = z.object({
+  prefix: z.string().default("$"),
+  code: z.string().min(1),
+  highlight: z.boolean().default(false),
+});
+export type TerminalLine = z.infer<typeof TerminalLineSchema>;
+
+export const TerminalCodeRevealSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("TerminalCodeReveal"),
+  title: z.string().min(1),
+  subtitle: z.string().default(""),
+  lines: z.array(TerminalLineSchema).min(2),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type TerminalCodeRevealScene = z.infer<typeof TerminalCodeRevealSceneSchema>;
+
+export const KineticQuoteCardSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("KineticQuoteCard"),
+  quote_text: z.string().min(1),
+  attribution: z.string().default(""),
+  sublabel: z.string().default(""),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type KineticQuoteCardScene = z.infer<typeof KineticQuoteCardSceneSchema>;
+
 export const SceneSchema = z.discriminatedUnion("scene_type", [
   StatHeroSceneSchema,
   LineChartSceneSchema,
@@ -165,6 +297,14 @@ export const SceneSchema = z.discriminatedUnion("scene_type", [
   SplitComparisonSceneSchema,
   RacingBarsSceneSchema,
   EventTimelineSceneSchema,
+  MediaFrameCardSceneSchema,
+  KineticStatHeroSceneSchema,
+  SplitVersusClashSceneSchema,
+  NodeFlowDiagramSceneSchema,
+  NewspaperHighlightSceneSchema,
+  ScrubbingTimelineSceneSchema,
+  TerminalCodeRevealSceneSchema,
+  KineticQuoteCardSceneSchema,
 ]);
 export type Scene = z.infer<typeof SceneSchema>;
 
@@ -174,9 +314,10 @@ export const VideoStoryboardSchema = z
     title: z.string().min(1),
     description: z.string(),
     tags: z.array(z.string()).default([]),
-    genre: z.string().default("macro_finance"),
+    genre: z.string().default("markets"),
     hook_badge: z.string().default(""),
     loop_bridge_text: z.string().default(""),
+    accent_color: AccentColorSchema.default("#2563EB"),
     aspect_ratio: AspectRatioSchema.default("16:9"),
     fps: z.number().int().min(1).default(30),
     total_duration_frames: z.number().int().min(1),

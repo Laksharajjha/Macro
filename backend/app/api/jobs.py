@@ -31,6 +31,7 @@ from app.integrations.telegram_bot import (
 from app.models.video import VideoJob
 from app.pipeline.analyst import generate_storyboard
 from app.pipeline.audio import synthesize_and_align
+from app.pipeline.media_resolver import resolve_storyboard_media
 from app.pipeline.scout import (
     Genre,
     TopicCandidate,
@@ -143,8 +144,9 @@ def _run_local_job_pipeline(
         job.status = "AUDIO_SYNC"
         db.commit()
 
-        # 3. AUDIO_SYNC
+        # 3. AUDIO_SYNC & MEDIA RESOLUTION
         storyboard = synthesize_and_align(storyboard, mock_audio=mock_audio)
+        storyboard = resolve_storyboard_media(storyboard, job_id)
         job.storyboard_json = storyboard.model_dump_json(by_alias=True, indent=2)
         job.status = "RENDERING"
         db.commit()

@@ -17,6 +17,7 @@ if str(_BACKEND_DIR) not in sys.path:
 
 from app.pipeline.analyst import generate_storyboard  # noqa: E402
 from app.pipeline.audio import synthesize_and_align  # noqa: E402
+from app.pipeline.media_resolver import resolve_storyboard_media  # noqa: E402
 from app.pipeline.scout import (  # noqa: E402
     ALL_GENRES,
     build_topic_candidate_for_query,
@@ -116,9 +117,10 @@ def main() -> int:
         storyboard.hook_badge,
     )
 
-    # 3. Voice & Frame-Exact Alignment
+    # 3. Voice, Alignment & Media Resolution
     logger.info("Synthesizing & aligning audio (mock_audio=%s)...", args.mock_audio)
     storyboard = synthesize_and_align(storyboard, mock_audio=args.mock_audio)
+    storyboard = resolve_storyboard_media(storyboard, storyboard.video_id)
     logger.info(
         "Aligned %d words; total_duration_frames=%d; audio_path=%s",
         len(storyboard.word_timestamps),

@@ -1,7 +1,8 @@
-"""Retention & Hook-Engineered Script Agent powered by Google GenAI."""
+"""Retention & Hook-Engineered Script Agent with 8-component diversity enforcement."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from typing import Any
@@ -13,58 +14,81 @@ from app.core.config import settings
 from app.pipeline.llm import generate_with_fallback
 from app.pipeline.scout import MarketSeries, TopicCandidate
 from app.schemas.storyboard import (
+    AccentColor,
     AspectRatio,
     ComparisonRow,
     EntityFlowEdge,
     EntityFlowNode,
-    EntityFlowScene,
-    EventTimelineScene,
-    HeadlineCalloutScene,
+    KineticQuoteCardScene,
+    KineticStatHeroScene,
     LineChartDataPoint,
-    LineChartScene,
-    RacingBarItem,
-    RacingBarsScene,
+    MediaFrameCardScene,
+    NewspaperHighlightScene,
+    NodeFlowDiagramScene,
     Scene,
-    SplitComparisonScene,
-    StatHeroScene,
-    TimelineEvent,
+    ScrubbingTimelineScene,
+    ScrubMilestone,
+    SplitVersusClashScene,
+    TerminalCodeRevealScene,
+    TerminalLine,
+    TransitionType,
     VideoStoryboard,
 )
 
 logger = logging.getLogger(__name__)
 
-ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for a high-RPM dark-mode explainer channel covering 4 editorial pillars:
-- ai_tech (AI & Frontier Tech: model releases, compute/chips, robotics, developer infra)
-- geopolitics_macro (Geopolitics & Global Economy: supply chains, energy, central banks, trade policy, India/global growth)
-- business_strategy (Business Strategy & Tech Power Plays: corporate pivots, unit economics, startup vs. incumbent battles)
-- markets (High-Signal Market Catalysts: major macro-driven market events only—never generic daily stock price recaps)
+GENRE_ACCENT_MAP: dict[str, AccentColor] = {
+    "ai_tech": "#2563EB",
+    "business_strategy": "#10B981",
+    "markets": "#10B981",
+    "geopolitics_macro": "#F59E0B",
+}
 
-Convert the provided verified data into a strict JSON VideoStoryboard engineered for 75%+ retention.
+HOOK_ROTATION: tuple[str, ...] = (
+    "NewspaperHighlight",
+    "KineticStatHero",
+    "SplitVersusClash",
+    "TerminalCodeReveal",
+)
 
-MANDATORY RETENTION & VISUAL RULES:
-1. 3-LAYER FIRST-SECOND HOOK:
-   - Populate `hook_badge` with 3-4 punchy uppercase words (e.g. "AI INFRA SHIFT", "SUPPLY CHAIN SHOCK", "STRATEGY PIVOT", "MACRO REGIME FLIP").
-   - Scene 1 MUST have `scene_type` "stat_hero" or "line_chart" opening with a visual pattern-interrupt.
-   - Deliver a concrete contrarian stat or insight in the first 8 words of Scene 1's `narration_segment`. NEVER use generic intros like "Welcome back".
-2. DOMAIN-ADAPTED VISUALS (DO NOT FORCE STOCK CHARTS):
-   - For `ai_tech`, `geopolitics_macro`, and `business_strategy`: prioritize `stat_hero` (scale/adoption/impact stats), `split_comparison` (incumbent vs. challenger or old vs. new unit economics), `event_timeline` (chronological policy/release/pivot milestones), `entity_flow` (supply chain or value-chain flows), `racing_bars` (model/country/competitor adoption race), and `headline_callout` (primary news/filing hook). Do NOT force a stock ticker `line_chart` onto non-stock stories.
-   - For `markets`: use `line_chart` only when a verified macro/catalyst series directly drives the narrative.
-3. RAPID VISUAL CADENCE:
-   - Every scene's `narration_segment` MUST be strictly 8 to 16 words (~2.5 to 4.0 seconds spoken) so the viewer sees a fresh visual angle or camera whip every ~3 seconds.
-4. VARIETY RULE:
-   - NEVER place two identical `scene_type` values back-to-back.
-5. SEAMLESS SHORT LOOP (when aspect_ratio == "9:16"):
-   - Craft the final scene's `narration_segment` so it grammatically leads directly into Scene 1's opening sentence, and set `loop_bridge_text`.
-6. DATA INTEGRITY RULE:
-   - Every `data_points` array in `line_chart` scenes MUST use exact dates and values from the verified time-series data provided in the prompt. NEVER fabricate historical numbers.
-7. STYLING:
-   - Use only "#00F5D4" (cyan), "#FF4D6D" (crimson), or "#FFB703" (gold) for `accent_color`.
-   - Use `"from"` as the JSON key for `EntityFlowEdge`.
+TRANSITION_ROTATION: tuple[TransitionType, ...] = (
+    "whip-pan",
+    "zoom-in",
+    "slide-up",
+    "cross-fade",
+)
+
+ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for EPXLAIN, a high-RPM matte-black (#0B0B0B) explainer channel covering 4 editorial pillars:
+- ai_tech (AI & Frontier Tech) -> accent_color: "#2563EB" (electric blue)
+- business_strategy / markets (Business & Macro Finance) -> accent_color: "#10B981" (emerald)
+- geopolitics_macro (Geopolitics & Global Economy) -> accent_color: "#F59E0B" (amber)
+
+Convert the provided verified data into a strict JSON VideoStoryboard using the 8 modular visual components:
+1. "MediaFrameCard": Real editorial photo (`query`: concrete, searchable noun phrase like "ASML EUV lithography machine" or "Nvidia Jensen Huang", NEVER vague abstract phrases; `headline`, `sublabel`, `treatment`: "editorial_duotone" | "full_bleed_ken_burns" | "split_doc_card").
+2. "KineticStatHero": Giant animated stat (`headline`, `sublabel`, `target_value`, `prefix`, `suffix`, `delta_badge`, `trigger_word`).
+3. "SplitVersusClash": Head-to-head comparison (`title`, `left_header`, `right_header`, `rows`).
+4. "NodeFlowDiagram": 3-5 connected supply-chain/money-flow nodes (`title`, `subtitle`, `nodes`, `edges` using `"from"`).
+5. "NewspaperHighlight": Dark-mode document/headline snippet (`source_name`, `date_label`, `headline_text`, `highlight_phrase`, `url_domain`).
+6. "ScrubbingTimeline": Milestone rail (`title`, `events`: `date`, `headline`, `description`, `impact_label`, `is_negative`).
+7. "TerminalCodeReveal": Console/blueprint step reveal (`title`, `subtitle`, `lines`: `prefix`, `code`, `highlight`).
+8. "KineticQuoteCard": Bold editorial statement (`quote_text`, `attribution`, `sublabel`).
+
+MANDATORY DIVERSITY & RETENTION RULES:
+1. SCENE 1 HOOK (0-3s): Rotate Scene 1 across "NewspaperHighlight", "KineticStatHero", "SplitVersusClash", or "TerminalCodeReveal". Deliver a concrete contrarian stat or insight in the first 8 words.
+2. NO CONSECUTIVE DUPLICATES: No two consecutive beats may share the same `scene_type`.
+3. AT LEAST 4 DISTINCT TYPES: Every Short MUST include at least 4 distinct `scene_type` values.
+4. MEDIA BEATS: Include 2-3 non-adjacent "MediaFrameCard" beats per Short with concrete, searchable Wikimedia/Openverse queries.
+5. RICH 2-LINE CONTEXT: Always populate `sublabel`, `subtitle`, or `description` with concrete facts so cards are never sparse.
+6. RAPID CADENCE: Every `narration_segment` must be 8-16 words (~3-4 seconds). Vary `transition_type` ("zoom-in", "slide-up", "whip-pan", "cross-fade").
+7. SEAMLESS SHORT LOOP (9:16): Final scene's `narration_segment` grammatically leads directly into Scene 1's opening sentence.
 """
 
 
+def accent_for_genre(genre: str) -> AccentColor:
+    return GENRE_ACCENT_MAP.get(genre, "#2563EB")
+
+
 def _downsample_series_points(series: MarketSeries, target_count: int = 10) -> list[LineChartDataPoint]:
-    """Select up to target_count evenly spaced verified points from a MarketSeries."""
     pts = series.points
     if not pts:
         return []
@@ -78,26 +102,92 @@ def _downsample_series_points(series: MarketSeries, target_count: int = 10) -> l
     values = [p.value for p in sampled]
     max_idx = values.index(max(values))
     min_idx = values.index(min(values))
-
-    result: list[LineChartDataPoint] = []
-    for i, p in enumerate(sampled):
-        annotation = None
-        if i == max_idx:
-            annotation = "Period Peak"
-        elif i == min_idx:
-            annotation = "Period Low"
-        result.append(LineChartDataPoint(date=p.date, value=p.value, annotation=annotation))
-    return result
+    return [
+        LineChartDataPoint(
+            date=p.date,
+            value=p.value,
+            annotation="Period Peak" if i == max_idx else ("Period Low" if i == min_idx else None),
+        )
+        for i, p in enumerate(sampled)
+    ]
 
 
 def _hook_badge_for_genre(genre: str) -> str:
-    mapping = {
+    return {
         "ai_tech": "AI FRONTIER SHIFT",
         "geopolitics_macro": "GLOBAL POWER SHIFT",
         "business_strategy": "STRATEGY POWER PLAY",
         "markets": "MACRO CATALYST ALERT",
-    }
-    return mapping.get(genre, "HIGH-SIGNAL BRIEF")
+    }.get(genre, "HIGH-SIGNAL BRIEF")
+
+
+def validate_and_repair_beat_diversity(storyboard: VideoStoryboard) -> VideoStoryboard:
+    """Enforce no consecutive duplicate scene_types, non-adjacent MediaFrameCard, and >=4 distinct types."""
+    scenes = list(storyboard.scenes)
+    if len(scenes) < 2:
+        return storyboard
+
+    accent = storyboard.accent_color
+
+    def _make_quote_replacement(sc: Scene, idx: int) -> KineticQuoteCardScene:
+        return KineticQuoteCardScene(
+            scene_id=sc.scene_id,
+            start_frame=sc.start_frame,
+            duration_frames=sc.duration_frames,
+            narration_segment=sc.narration_segment,
+            sfx_cue=sc.sfx_cue,
+            transition_type=TRANSITION_ROTATION[idx % len(TRANSITION_ROTATION)],
+            quote_text=sc.narration_segment,
+            attribution=storyboard.hook_badge or "EPXLAIN BRIEF",
+            sublabel=storyboard.title,
+            accent_color=accent,
+        )
+
+    def _make_stat_replacement(sc: Scene, idx: int) -> KineticStatHeroScene:
+        words = sc.narration_segment.split()
+        trigger = words[0] if words else "100"
+        return KineticStatHeroScene(
+            scene_id=sc.scene_id,
+            start_frame=sc.start_frame,
+            duration_frames=sc.duration_frames,
+            narration_segment=sc.narration_segment,
+            sfx_cue="bass_drop",
+            transition_type=TRANSITION_ROTATION[idx % len(TRANSITION_ROTATION)],
+            headline=storyboard.title[:56],
+            sublabel=sc.narration_segment,
+            target_value=100.0,
+            prefix="",
+            suffix="%",
+            delta_badge="KEY SHIFT",
+            trigger_word=trigger,
+            accent_color=accent,
+        )
+
+    # 1. Fix any consecutive duplicate scene_type (including adjacent MediaFrameCard)
+    for i in range(1, len(scenes)):
+        if scenes[i].scene_type == scenes[i - 1].scene_type:
+            next_type = scenes[i + 1].scene_type if i + 1 < len(scenes) else None
+            cand = _make_quote_replacement(scenes[i], i)
+            if cand.scene_type == scenes[i - 1].scene_type or cand.scene_type == next_type:
+                cand = _make_stat_replacement(scenes[i], i)
+            scenes[i] = cand
+
+    # 2. Ensure >= 4 distinct scene_types when storyboard has >= 4 scenes
+    distinct = {s.scene_type for s in scenes}
+    if len(scenes) >= 4 and len(distinct) < 4:
+        for i in range(1, len(scenes)):
+            if len({s.scene_type for s in scenes}) >= 4:
+                break
+            prev_t = scenes[i - 1].scene_type
+            next_t = scenes[i + 1].scene_type if i + 1 < len(scenes) else None
+            for factory in (_make_quote_replacement, _make_stat_replacement):
+                alt = factory(scenes[i], i)
+                if alt.scene_type not in {s.scene_type for s in scenes} and alt.scene_type not in (prev_t, next_t):
+                    scenes[i] = alt
+                    break
+
+    storyboard.scenes = scenes
+    return storyboard
 
 
 def build_mock_storyboard(
@@ -105,236 +195,229 @@ def build_mock_storyboard(
     target_seconds: int = 35,
     aspect_ratio: AspectRatio = "9:16",
 ) -> VideoStoryboard:
-    """Build a deterministic, retention-engineered VideoStoryboard when GEMINI_API_KEY is unset."""
+    """Build a diverse 8-component VideoStoryboard when GEMINI_API_KEY is unset."""
     fps = 30
+    accent = accent_for_genre(candidate.genre)
     primary_series = candidate.series[0] if candidate.series else None
-    secondary_series = candidate.series[1] if len(candidate.series) > 1 else primary_series
-
-    chart_points = (
-        _downsample_series_points(primary_series, target_count=10)
-        if primary_series
-        else [
-            LineChartDataPoint(date="2024-01", value=100.0, annotation="Start"),
-            LineChartDataPoint(date="2025-01", value=115.0, annotation="Peak"),
-            LineChartDataPoint(date="2026-01", value=108.0),
-        ]
+    latest_val = (
+        primary_series.points[-1].value
+        if primary_series and primary_series.points
+        else candidate.primary_metric_value
     )
-    vals = [p.value for p in chart_points]
-    highlight_idx = vals.index(min(vals)) if vals else 0
-    zoom_idx = len(chart_points) - 1
-
-    latest_val = vals[-1] if vals else candidate.primary_metric_value
-    peak_val = max(vals) if vals else latest_val
-    min_val = min(vals) if vals else latest_val
     unit = primary_series.unit if primary_series else candidate.primary_metric_unit
     prefix = "$" if unit == "$" else ""
     suffix = unit if unit != "$" else ""
-    sym = primary_series.symbol if primary_series else "MACRO"
-    sec_sym = secondary_series.symbol if secondary_series else "SPX"
-    sec_latest = (
-        f"{secondary_series.points[-1].value:.1f}"
-        if secondary_series and secondary_series.points
-        else "Watch"
-    )
+    sym = primary_series.symbol if primary_series else candidate.genre.upper()
     headline_sample = (
         candidate.news_headlines[0][:90]
         if candidate.news_headlines
-        else f"{candidate.title}: Liquidity shifts force rapid portfolio repricing"
+        else f"{candidate.title}: Structural shift forces rapid industry repricing"
     )
 
-    scene_templates: list[Scene] = [
-        StatHeroScene(
-            scene_id="scene_01_hook",
-            start_frame=0,
-            duration_frames=210,
-            narration_segment=(
-                f"{sym} just printed {prefix}{latest_val:.2f}{suffix}, breaking Wall Street's playbook."
-            ),
-            sfx_cue="bass_drop",
-            headline=primary_series.title if primary_series else candidate.title,
-            sublabel=candidate.hook_angle[:85],
-            target_value=round(latest_val, 2),
-            prefix=prefix,
-            suffix=suffix,
-            accent_color="#FF4D6D" if latest_val < 0 else "#00F5D4",
-            trigger_word=f"{latest_val:.2f}".split(".")[0],
-        ),
-        LineChartScene(
-            scene_id="scene_02_chart",
-            start_frame=210,
-            duration_frames=210,
-            narration_segment=(
-                f"From {chart_points[0].date} to {chart_points[-1].date}, volatility hit {peak_val:.2f}."
-            ),
+    # Concrete Wikimedia/Openverse search queries per genre
+    media_queries = {
+        "ai_tech": ("ASML EUV lithography machine", "Nvidia Jensen Huang data center"),
+        "geopolitics_macro": ("Container ship Suez Canal trade", "Federal Reserve Eccles Building Washington"),
+        "business_strategy": ("Silicon Valley tech headquarters campus", "Server rack cloud data center"),
+        "markets": ("New York Stock Exchange trading floor", "Federal Reserve Eccles Building Washington"),
+    }.get(candidate.genre, ("New York Stock Exchange trading floor", "Server rack cloud data center"))
+
+    # Rotate Scene 1 hook deterministically from topic_id
+    hook_idx = int(hashlib.sha1(candidate.topic_id.encode("utf-8")).hexdigest(), 16) % len(HOOK_ROTATION)
+    hook_type = HOOK_ROTATION[hook_idx]
+
+    hook_stat = KineticStatHeroScene(
+        scene_id="scene_01_hook",
+        start_frame=0,
+        duration_frames=120,
+        narration_segment=f"{sym} just hit {prefix}{latest_val:.2f}{suffix}, breaking the old playbook.",
+        sfx_cue="bass_drop",
+        transition_type="zoom-in",
+        headline=candidate.title[:54],
+        sublabel=candidate.hook_angle[:110],
+        target_value=round(latest_val, 2),
+        prefix=prefix,
+        suffix=suffix,
+        delta_badge="LIVE SIGNAL",
+        trigger_word=f"{latest_val:.2f}".split(".")[0],
+        accent_color=accent,
+    )
+    hook_news = NewspaperHighlightScene(
+        scene_id="scene_01_hook",
+        start_frame=0,
+        duration_frames=120,
+        narration_segment=f"{sym} triggered a major structural shift across global desks today.",
+        sfx_cue="tick",
+        transition_type="whip-pan",
+        source_name="EPXLAIN Intelligence",
+        date_label="BREAKING BRIEF",
+        headline_text=headline_sample,
+        highlight_phrase=headline_sample[:34],
+        url_domain="epxlain.io",
+        accent_color=accent,
+    )
+    hook_clash = SplitVersusClashScene(
+        scene_id="scene_01_hook",
+        start_frame=0,
+        duration_frames=120,
+        narration_segment="Old assumptions just collided with a brand new economic reality.",
+        sfx_cue="bass_drop",
+        transition_type="slide-up",
+        title="Old Playbook vs. New Reality",
+        left_header="2021 Consensus",
+        right_header="2026 Shift",
+        rows=[
+            ComparisonRow(metric="Bottleneck", left_val="Capital", right_val="Compute & Supply", winner="right"),
+            ComparisonRow(metric="Velocity", left_val="Quarters", right_val="Days", winner="right"),
+        ],
+        accent_color=accent,
+    )
+    hook_term = TerminalCodeRevealScene(
+        scene_id="scene_01_hook",
+        start_frame=0,
+        duration_frames=120,
+        narration_segment="Three structural signals just flipped simultaneously in our live pipeline.",
+        sfx_cue="tick",
+        transition_type="zoom-in",
+        title="SYSTEM SIGNAL DETECTED",
+        subtitle=candidate.title[:60],
+        lines=[
+            TerminalLine(prefix=">", code=f"PILLAR: {candidate.genre.upper()}", highlight=True),
+            TerminalLine(prefix="$", code=f"METRIC: {prefix}{latest_val:.2f}{suffix}", highlight=False),
+            TerminalLine(prefix="!", code="STATUS: REGIME SHIFT CONFIRMED", highlight=True),
+        ],
+        accent_color=accent,
+    )
+
+    scene_1: Scene = {
+        "KineticStatHero": hook_stat,
+        "NewspaperHighlight": hook_news,
+        "SplitVersusClash": hook_clash,
+        "TerminalCodeReveal": hook_term,
+    }[hook_type]
+
+    beats: list[Scene] = [
+        scene_1,
+        MediaFrameCardScene(
+            scene_id="scene_02_media_1",
+            start_frame=120,
+            duration_frames=120,
+            narration_segment="Behind the headlines, physical infrastructure bottlenecks decide who captures the margin.",
             sfx_cue="whoosh",
-            title=primary_series.title if primary_series else "Historical Trend",
-            subtitle=f"Verified {primary_series.source.upper() if primary_series else 'MARKET'} series",
-            y_unit=unit or "",
-            data_points=chart_points,
-            highlight_index=highlight_idx,
-            camera_zoom_target_index=zoom_idx,
-            threshold_value=0.0 if min_val < 0 else round((min_val + peak_val) / 2, 2),
-            threshold_label="0% Threshold" if min_val < 0 else "Mid-Cycle Mean",
-            accent_color="#00F5D4",
+            transition_type="cross-fade",
+            query=media_queries[0],
+            headline="The Physical Chokepoint",
+            sublabel="Real-world hardware and supply constraints drive pricing power.",
+            treatment="full_bleed_ken_burns",
+            accent_color=accent,
         ),
-        HeadlineCalloutScene(
-            scene_id="scene_03_callout",
-            start_frame=420,
-            duration_frames=210,
-            narration_segment=(
-                "Institutional desks are repricing duration risk faster than headlines show."
-            ),
-            sfx_cue="tick",
-            source_name="Macro Pulse Desk",
-            date_label=chart_points[-1].date if chart_points else "2026",
-            headline_text=headline_sample,
-            highlight_phrase=headline_sample.split(":")[0] if ":" in headline_sample else headline_sample[:28],
-            url_domain="macropulse.io",
-        ),
-        EntityFlowScene(
-            scene_id="scene_04_flow",
-            start_frame=630,
-            duration_frames=210,
-            narration_segment=(
-                "Capital rotates out of crowded duration straight into short bills."
-            ),
+        NodeFlowDiagramScene(
+            scene_id="scene_03_flow",
+            start_frame=240,
+            duration_frames=120,
+            narration_segment="Capital and demand now flow through three tightly coupled bottlenecks.",
             sfx_cue="whoosh",
-            title="Capital Transmission",
+            transition_type="whip-pan",
+            title="Value-Chain Transmission",
+            subtitle="How the shock propagates end-to-end",
             nodes=[
-                EntityFlowNode(id="signal", label=sym, metric=f"{prefix}{latest_val:.2f}{suffix}"),
-                EntityFlowNode(id="bonds", label="Duration Risk", metric="Repricing"),
-                EntityFlowNode(id="equities", label=sec_sym, metric=sec_latest),
+                EntityFlowNode(id="src", label=sym, metric=f"{prefix}{latest_val:.2f}{suffix}"),
+                EntityFlowNode(id="mid", label="Core Chokepoint", metric="Capacity Tight"),
+                EntityFlowNode(id="dst", label="End Market", metric="Margin Repricing"),
             ],
             edges=[
-                EntityFlowEdge(**{"from": "signal"}, to="bonds", flow_label="Rate Shock", is_negative=True),
-                EntityFlowEdge(**{"from": "bonds"}, to="equities", flow_label="Rotation", is_negative=False),
+                EntityFlowEdge(**{"from": "src"}, to="mid", flow_label="Supply Pressure", is_negative=True),
+                EntityFlowEdge(**{"from": "mid"}, to="dst", flow_label="Pricing Power", is_negative=False),
             ],
+            accent_color=accent,
         ),
-        RacingBarsScene(
-            scene_id="scene_05_race",
-            start_frame=840,
-            duration_frames=210,
-            narration_segment=(
-                "Watch how defensive cash yields overtook risk benchmarks this quarter."
-            ),
-            sfx_cue="whoosh",
-            title="Cycle Range vs. Latest",
-            subtitle="Benchmark comparison",
-            unit=suffix or "",
-            accent_color="#00F5D4",
-            items=[
-                RacingBarItem(ticker=sym, label=primary_series.title[:22] if primary_series else sym, start_value=round(min_val, 2), end_value=round(latest_val, 2), color="#00F5D4"),
-                RacingBarItem(ticker="PEAK", label="Cycle Peak", start_value=round(peak_val * 0.85, 2), end_value=round(peak_val, 2), color="#FFB703"),
-                RacingBarItem(ticker="LOW", label="Cycle Trough", start_value=round(min_val, 2), end_value=round(min_val * 0.9, 2), color="#FF4D6D"),
-            ],
-        ),
-        SplitComparisonScene(
-            scene_id="scene_06_split",
-            start_frame=1050,
-            duration_frames=210,
-            narration_segment=(
-                "Comparing the cycle trough against today shows why positioning flipped."
-            ),
+        MediaFrameCardScene(
+            scene_id="scene_04_media_2",
+            start_frame=360,
+            duration_frames=120,
+            narration_segment="Legacy incumbents are forced to rebuild their entire stack overnight.",
             sfx_cue="tick",
-            title="Cycle Extreme vs. Now",
-            left_header="Cycle Trough",
-            right_header="Latest Print",
-            rows=[
-                ComparisonRow(
-                    metric="Level",
-                    left_val=f"{prefix}{min_val:.2f}{suffix}",
-                    right_val=f"{prefix}{latest_val:.2f}{suffix}",
-                    winner="right" if latest_val >= min_val else "left",
-                ),
-                ComparisonRow(
-                    metric="Cycle Peak",
-                    left_val=f"{prefix}{peak_val:.2f}{suffix}",
-                    right_val=f"{prefix}{latest_val:.2f}{suffix}",
-                    winner="neutral",
-                ),
-            ],
+            transition_type="zoom-in",
+            query=media_queries[1],
+            headline="Incumbents Under Pressure",
+            sublabel="Execution speed separates compounding winners from laggards.",
+            treatment="editorial_duotone",
+            accent_color=accent,
         ),
-        EventTimelineScene(
-            scene_id="scene_07_timeline",
-            start_frame=1260,
-            duration_frames=210,
-            narration_segment=(
-                "Every shock hit in sequence, and that is the exact reason why"
-                if aspect_ratio == "9:16"
-                else "Every macro shock hit in sequence across this cycle."
-            ),
-            sfx_cue="bass_drop",
-            title="Verified Shock Sequence",
-            accent_color="#FF4D6D",
+        ScrubbingTimelineScene(
+            scene_id="scene_05_timeline",
+            start_frame=480,
+            duration_frames=120,
+            narration_segment="Watch how three consecutive catalysts locked in this new regime.",
+            sfx_cue="whoosh",
+            transition_type="slide-up",
+            title="Catalyst Sequence",
+            accent_color=accent,
             events=[
-                TimelineEvent(
-                    date=chart_points[0].date,
-                    headline="Cycle baseline established",
-                    impact_label=f"{prefix}{chart_points[0].value:.2f}{suffix}",
+                ScrubMilestone(
+                    date="PHASE 01",
+                    headline="Early structural divergence",
+                    description="Leading indicators quietly broke away from consensus forecasts.",
+                    impact_label="Signal",
                     is_negative=False,
                 ),
-                TimelineEvent(
-                    date=chart_points[highlight_idx].date,
-                    headline="Maximum stress inflection",
-                    impact_label=f"{prefix}{chart_points[highlight_idx].value:.2f}{suffix}",
+                ScrubMilestone(
+                    date="PHASE 02",
+                    headline="Bottleneck compression hits",
+                    description="Supply and liquidity constraints forced immediate repricing.",
+                    impact_label="Inflection",
                     is_negative=True,
                 ),
-                TimelineEvent(
-                    date=chart_points[-1].date,
-                    headline="Latest market regime print",
+                ScrubMilestone(
+                    date="NOW",
+                    headline="New equilibrium takes hold",
+                    description="Winners consolidate share while legacy models lose margin.",
                     impact_label=f"{prefix}{latest_val:.2f}{suffix}",
-                    is_negative=latest_val < 0,
+                    is_negative=False,
                 ),
             ],
+        ),
+        KineticQuoteCardScene(
+            scene_id="scene_06_quote",
+            start_frame=600,
+            duration_frames=120,
+            narration_segment="And that is the exact reason why this shift matters right now.",
+            sfx_cue="bass_drop",
+            transition_type="cross-fade",
+            quote_text="Follow the physical bottleneck, not the daily noise.",
+            attribution="EPXLAIN",
+            sublabel="...and that is the exact reason why" if aspect_ratio == "9:16" else "",
+            accent_color=accent,
         ),
     ]
 
-    # For non-stock editorial stories (ai_tech, geopolitics_macro, business_strategy),
-    # replace stock line_chart with a second comparison/stat visual unless markets pillar.
-    if candidate.genre != "markets" or not primary_series:
-        scene_templates[1] = SplitComparisonScene(
-            scene_id="scene_02_shift",
-            start_frame=210,
-            duration_frames=210,
-            narration_segment=(
-                "Old playbooks break down as scale, latency, and unit economics flip."
-            ),
-            sfx_cue="whoosh",
-            title="Legacy Model vs. New Reality",
-            left_header="Legacy Era",
-            right_header="New Paradigm",
-            rows=[
-                ComparisonRow(metric="Core Bottleneck", left_val="Capital", right_val="Compute & Supply", winner="right"),
-                ComparisonRow(metric="Adoption Speed", left_val="Years", right_val="Weeks", winner="right"),
-                ComparisonRow(metric="Margin Power", left_val="Fragmented", right_val="Winner-Take-Most", winner="right"),
-            ],
-        )
-
     total_frames = max(fps * 10, target_seconds * fps)
-    per_scene = total_frames // len(scene_templates)
+    per_scene = total_frames // len(beats)
     cursor = 0
-    for i, sc in enumerate(scene_templates):
-        dur = per_scene if i < len(scene_templates) - 1 else total_frames - cursor
+    for i, sc in enumerate(beats):
+        dur = per_scene if i < len(beats) - 1 else total_frames - cursor
         sc.start_frame = cursor
         sc.duration_frames = dur
         cursor += dur
 
-    return VideoStoryboard(
+    sb = VideoStoryboard(
         video_id=candidate.topic_id,
         title=candidate.title,
         description=candidate.statistical_summary,
-        tags=["macro", "finance", candidate.genre, "data"],
+        tags=["epxlain", candidate.genre, "analysis"],
         genre=candidate.genre,
         hook_badge=_hook_badge_for_genre(candidate.genre),
         loop_bridge_text="...and that is the exact reason why" if aspect_ratio == "9:16" else "",
+        accent_color=accent,
         aspect_ratio=aspect_ratio,
         fps=fps,
         total_duration_frames=total_frames,
         audio_path="",
         bgm_path="/sfx/ambient_bed.wav",
         word_timestamps=[],
-        scenes=scene_templates,
+        scenes=beats,
     )
+    return validate_and_repair_beat_diversity(sb)
 
 
 def generate_storyboard(
@@ -342,7 +425,7 @@ def generate_storyboard(
     target_seconds: int = 45,
     aspect_ratio: AspectRatio = "9:16",
 ) -> VideoStoryboard:
-    """Generate a validated VideoStoryboard using Gemini, or fallback if GEMINI_API_KEY is unset."""
+    """Generate a validated, diversity-enforced VideoStoryboard using Gemini or fallback."""
     if not settings.gemini_api_key:
         logger.info("GEMINI_API_KEY not set; using deterministic verified mock storyboard.")
         return build_mock_storyboard(
@@ -352,6 +435,7 @@ def generate_storyboard(
         )
 
     client = genai.Client(api_key=settings.gemini_api_key)
+    accent = accent_for_genre(candidate.genre)
 
     series_payload: list[dict[str, Any]] = []
     for s in candidate.series:
@@ -367,8 +451,8 @@ def generate_storyboard(
         )
 
     if aspect_ratio == "9:16":
-        approx_scenes = max(8, min(10, round(target_seconds / 4)))
-        mode_note = "9:16 YouTube Short (8-10 scenes, 8-16 words each, seamless loop into Scene 1)."
+        approx_scenes = max(7, min(10, round(target_seconds / 4)))
+        mode_note = "9:16 YouTube Short (7-10 beats, 8-16 words each, seamless loop into Scene 1)."
     else:
         approx_scenes = max(7, min(65, round(target_seconds / 6)))
         mode_note = "16:9 Landscape Deep-Dive (structured chapters, rapid 8-16 word pacing)."
@@ -376,13 +460,14 @@ def generate_storyboard(
     user_prompt = (
         f"Topic: {candidate.title}\n"
         f"Genre: {candidate.genre}\n"
+        f"Assigned Accent Color: {accent}\n"
         f"Aspect Ratio: {aspect_ratio} ({mode_note})\n"
         f"Hook Angle: {candidate.hook_angle}\n"
         f"Statistical Summary: {candidate.statistical_summary}\n"
         f"Live Headlines: {json.dumps(candidate.news_headlines)}\n"
         f"Target Duration: {target_seconds} seconds ({target_seconds * 30} frames at fps=30)\n"
-        f"Target Scene Count: ~{approx_scenes} scenes\n"
-        f"Verified Series Data:\n{json.dumps(series_payload, indent=2)}\n\n"
+        f"Target Beat Count: ~{approx_scenes} beats\n"
+        f"Verified Data:\n{json.dumps(series_payload, indent=2)}\n\n"
         "Generate the complete VideoStoryboard JSON now."
     )
 
@@ -404,15 +489,8 @@ def generate_storyboard(
     storyboard = VideoStoryboard.model_validate_json(response.text)
     storyboard.aspect_ratio = aspect_ratio
     storyboard.genre = candidate.genre
+    storyboard.accent_color = accent
     storyboard.fps = 30
     storyboard.bgm_path = "/sfx/ambient_bed.wav"
 
-    for idx in range(1, len(storyboard.scenes)):
-        if storyboard.scenes[idx].scene_type == storyboard.scenes[idx - 1].scene_type:
-            logger.warning(
-                "Detected back-to-back scene_type '%s' at index %d",
-                storyboard.scenes[idx].scene_type,
-                idx,
-            )
-
-    return storyboard
+    return validate_and_repair_beat_diversity(storyboard)

@@ -1,0 +1,263 @@
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image
+
+from app.pipeline.analyst import (
+    accent_for_genre,
+    build_mock_storyboard,
+    validate_and_repair_beat_diversity,
+)
+from app.pipeline.media_resolver import resolve_storyboard_media
+from app.pipeline.scout import TopicCandidate
+from app.schemas.storyboard import (
+    EntityFlowNode,
+    KineticQuoteCardScene,
+    KineticStatHeroScene,
+    MediaFrameCardScene,
+    NewspaperHighlightScene,
+    NodeFlowDiagramScene,
+    VideoStoryboard,
+)
+from app.services import media_fetcher
+
+
+def _make_jpeg_bytes(width: int = 1800, height: int = 1200) -> bytes:
+    img = Image.new("RGB", (width, height), color=(24, 90, 200))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=90)
+    return buf.getvalue()
+
+
+def test_fetch_beat_image_wikimedia_hit_and_resize(tmp_path: Path) -> None:
+    raw_bytes = _make_jpeg_bytes(1920, 1080)
+
+    def fake_search_wiki(query: str, headers: dict[str, str]):
+        return {
+            "url": "https://upload.wikimedia.org/example/asml.jpg",
+            "caption": "ASML EUV Machine",
+            "credit": "Wikimedia Commons",
+        }
+
+    def fake_download(url: str, dest_path: Path, headers: dict[str, str]) -> bool:
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            img.thumbnail((1440, 1440), Image.Resampling.LANCZOS)
+            img.save(dest_path, format="JPEG", quality=85)
+        return True
+
+    with patch.object(media_fetcher, "_search_wikimedia", side_effect=fake_search_wiki), patch.object(
+        media_fetcher, "_search_openverse", return_value=None
+    ), patch.object(media_fetcher, "_download_and_optimize_jpeg", side_effect=fake_download):
+        result = media_fetcher.fetch_beat_image("ASML EUV lithography machine", tmp_path)
+
+    assert result is not None
+    saved = Path(result["local_path"])
+    assert saved.exists()
+    assert saved.suffix == ".jpg"
+    assert result["credit"] == "Wikimedia Commons"
+    with Image.open(saved) as img:
+        assert img.width <= 1440
+
+
+def test_fetch_beat_image_openverse_fallback_and_none(tmp_path: Path) -> None:
+    def fake_openverse(query: str, headers: dict[str, str]):
+        return {
+            "url": "https://cdn.openverse.org/example/chip.png",
+            "caption": "Silicon wafer",
+            "credit": "Openverse / CC-BY",
+        }
+
+    def fake_download(url: str, dest_path: Path, headers: dict[str, str]) -> bool:
+        dest_path.write_bytes(_make_jpeg_bytes(1200, 900))
+        return True
+
+    with patch.object(media_fetcher, "_search_wikimedia", return_value=None), patch.object(
+        media_fetcher, "_search_openverse", side_effect=fake_openverse
+    ), patch.object(media_fetcher, "_download_and_optimize_jpeg", side_effect=fake_download):
+        result = media_fetcher.fetch_beat_image("silicon wafer", tmp_path)
+
+    assert result is not None
+    assert result["credit"] == "Openverse / CC-BY"
+
+    with patch.object(media_fetcher, "_search_wikimedia", return_value=None), patch.object(
+        media_fetcher, "_search_openverse", return_value=None
+    ):
+        miss = media_fetcher.fetch_beat_image("nonexistent obscure thing", tmp_path)
+    assert miss is None
+
+
+def test_resolve_storyboard_media_falls_back_to_kinetic_quote(tmp_path: Path) -> None:
+    sb = VideoStoryboard(
+        video_id="vid_media_fallback",
+        title="Media Fallback Test",
+        description="Test fallback when no image is found.",
+        genre="ai_tech",
+        accent_color="#2563EB",
+        hook_badge="MEDIA TEST",
+        total_duration_frames=360,
+        audio_path="",
+        bgm_path="/sfx/ambient_bed.wav",
+        scenes=[
+            MediaFrameCardScene(
+                scene_id="s1",
+                start_frame=0,
+                duration_frames=180,
+                narration_segment="First scene with missing image.",
+                sfx_cue="whoosh",
+                transition_type="zoom-in",
+                accent_color="#2563EB",
+                query="completely missing query",
+                headline="THE MISSING IMAGE",
+                sublabel="Fallback should trigger cleanly.",
+                treatment="editorial_duotone",
+            ),
+            KineticStatHeroScene(
+                scene_id="s2",
+                start_frame=180,
+                duration_frames=180,
+                narration_segment="Second scene stat hero.",
+                sfx_cue="bass_drop",
+                transition_type="slide-up",
+                accent_color="#2563EB",
+                headline="GROWTH",
+                sublabel="Strong momentum.",
+                target_value=42.0,
+                prefix="",
+                suffix="%",
+                delta_badge="+12% YoY",
+                trigger_word="growth",
+            ),
+        ],
+    )
+
+    with patch(
+        "app.pipeline.media_resolver.fetch_beat_image", return_value=None
+    ), patch(
+        "app.pipeline.media_resolver._RENDERER_PUBLIC", tmp_path
+    ):
+        resolved = resolve_storyboard_media(sb, job_id="job_fallback")
+
+    assert isinstance(resolved.scenes[0], KineticQuoteCardScene)
+    assert resolved.scenes[0].scene_type == "KineticQuoteCard"
+    assert resolved.scenes[1].scene_type == "KineticStatHero"
+
+
+def test_validate_and_repair_beat_diversity_and_accents() -> None:
+    assert accent_for_genre("ai_tech") == "#2563EB"
+    assert accent_for_genre("markets") == "#10B981"
+    assert accent_for_genre("geopolitics_macro") == "#F59E0B"
+
+    s1 = NewspaperHighlightScene(
+        scene_id="s1",
+        start_frame=0,
+        duration_frames=90,
+        narration_segment="One.",
+        sfx_cue="whoosh",
+        transition_type="zoom-in",
+        accent_color="#2563EB",
+        source_name="MACRO BRIEF",
+        date_label="2026",
+        headline_text="AI SPENDING SURGES PAST $200B",
+        highlight_phrase="SURGES PAST $200B",
+        url_domain="epxlain.com",
+    )
+    s2 = NewspaperHighlightScene(
+        scene_id="s2",
+        start_frame=90,
+        duration_frames=90,
+        narration_segment="Two.",
+        sfx_cue="whoosh",
+        transition_type="zoom-in",
+        accent_color="#2563EB",
+        source_name="MACRO BRIEF",
+        date_label="2026",
+        headline_text="SECOND DUPLICATE HEADLINE",
+        highlight_phrase="DUPLICATE",
+        url_domain="epxlain.com",
+    )
+    s3 = NewspaperHighlightScene(
+        scene_id="s3",
+        start_frame=180,
+        duration_frames=90,
+        narration_segment="Three.",
+        sfx_cue="whoosh",
+        transition_type="zoom-in",
+        accent_color="#2563EB",
+        source_name="MACRO BRIEF",
+        date_label="2026",
+        headline_text="THIRD DUPLICATE HEADLINE",
+        highlight_phrase="THIRD",
+        url_domain="epxlain.com",
+    )
+    s4 = NodeFlowDiagramScene(
+        scene_id="s4",
+        start_frame=270,
+        duration_frames=90,
+        narration_segment="Four.",
+        sfx_cue="tick",
+        transition_type="cross-fade",
+        accent_color="#2563EB",
+        title="PIPELINE",
+        nodes=[
+            EntityFlowNode(id="a", label="A", metric="1"),
+            EntityFlowNode(id="b", label="B", metric="2"),
+            EntityFlowNode(id="c", label="C", metric="3"),
+        ],
+    )
+
+    sb = VideoStoryboard(
+        video_id="div_test",
+        title="Diversity Test",
+        description="Checks adjacent deduplication.",
+        genre="ai_tech",
+        accent_color="#2563EB",
+        hook_badge="TEST",
+        total_duration_frames=360,
+        audio_path="",
+        bgm_path="/sfx/ambient_bed.wav",
+        scenes=[s1, s2, s3, s4],
+    )
+    repaired = validate_and_repair_beat_diversity(sb)
+    types = [sc.scene_type for sc in repaired.scenes]
+    for i in range(1, len(types)):
+        assert types[i] != types[i - 1]
+    assert len(set(types)) >= 4
+
+
+def test_build_mock_storyboard_visual_variety() -> None:
+    candidate = TopicCandidate(
+        topic_id="asml_test",
+        genre="ai_tech",
+        title="ASML EUV Monopoly",
+        hook_angle="One Dutch machine controls AI chips",
+        statistical_summary="ASML holds 100% of EUV lithography at $180M per unit.",
+        anomaly_score=88.0,
+        viral_potential_score=91.0,
+        primary_metric_value=180.0,
+        primary_metric_unit="M",
+    )
+    sb = build_mock_storyboard(candidate, target_seconds=35, aspect_ratio="9:16")
+    assert sb.accent_color == "#2563EB"
+    types = [s.scene_type for s in sb.scenes]
+    assert len(set(types)) >= 4
+    media_indices = [i for i, t in enumerate(types) if t == "MediaFrameCard"]
+    assert 2 <= len(media_indices) <= 3
+    for a, b in zip(media_indices, media_indices[1:]):
+        assert b - a > 1
+
+
+def test_sample_storyboard_validates_against_schema() -> None:
+    sample_path = (
+        Path(__file__).resolve().parents[2]
+        / "renderer"
+        / "public"
+        / "sample_storyboard.json"
+    )
+    data = json.loads(sample_path.read_text(encoding="utf-8"))
+    sb = VideoStoryboard.model_validate(data)
+    assert sb.fps == 30
+    assert len({s.scene_type for s in sb.scenes}) >= 4

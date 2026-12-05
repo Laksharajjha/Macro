@@ -7,59 +7,70 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Zap } from "lucide-react";
-import type { WordTimestamp } from "../types/storyboard";
+import type { TransitionType, WordTimestamp } from "../types/storyboard";
 import { COLORS, FONTS, hexToRgba } from "../theme";
 
 interface CinemaCameraProps {
   durationFrames: number;
+  transitionType?: TransitionType;
   children: React.ReactNode;
 }
 
 export const CinemaCamera: React.FC<CinemaCameraProps> = ({
   durationFrames,
+  transitionType = "whip-pan",
   children,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Whip-pan / zoom entry over first 18 frames: 1.18 -> 1.0
-  const whipEntry = spring({
+  const enterSpring = spring({
     fps,
     frame,
-    durationInFrames: 18,
-    config: { damping: 16, stiffness: 150, mass: 0.7 },
-  });
-  const entryScale = interpolate(whipEntry, [0, 1], [1.18, 1.0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const entryTranslateX = interpolate(whipEntry, [0, 1], [48, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
+    durationInFrames: 12,
+    config: { damping: 16, stiffness: 170, mass: 0.65 },
   });
 
-  // Continuous micro-drift: 1.0 -> 1.08
+  let entryScale = 1.0;
+  let entryTranslateX = 0;
+  let entryTranslateY = 0;
+  let entryOpacity = 1.0;
+
+  if (transitionType === "zoom-in") {
+    entryScale = interpolate(enterSpring, [0, 1], [1.16, 1.0]);
+  } else if (transitionType === "slide-up") {
+    entryTranslateY = interpolate(enterSpring, [0, 1], [72, 0]);
+    entryOpacity = interpolate(enterSpring, [0, 1], [0.2, 1.0]);
+  } else if (transitionType === "cross-fade") {
+    entryOpacity = interpolate(enterSpring, [0, 1], [0.0, 1.0]);
+    entryScale = interpolate(enterSpring, [0, 1], [1.04, 1.0]);
+  } else {
+    // whip-pan
+    entryScale = interpolate(enterSpring, [0, 1], [1.12, 1.0]);
+    entryTranslateX = interpolate(enterSpring, [0, 1], [56, 0]);
+  }
+
+  // Continuous micro-drift: 1.0 -> 1.05
   const microDriftScale = interpolate(
     frame,
     [0, Math.max(1, durationFrames)],
-    [1.0, 1.08],
+    [1.0, 1.05],
     {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }
   );
 
-  // Subtle 3D perspective tilt so nothing is ever static
-  const rotateX = Math.sin((frame / fps) * 1.15) * 1.35;
-  const rotateY = Math.cos((frame / fps) * 0.9) * 1.65;
-
+  const rotateX = Math.sin((frame / fps) * 1.1) * 1.1;
+  const rotateY = Math.cos((frame / fps) * 0.85) * 1.3;
   const combinedScale = entryScale * microDriftScale;
 
   return (
     <AbsoluteFill
       style={{
+        opacity: entryOpacity,
         transformOrigin: "center center",
-        transform: `perspective(1400px) translateX(${entryTranslateX}px) scale(${combinedScale}) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(0)`,
+        transform: `perspective(1400px) translate3d(${entryTranslateX}px, ${entryTranslateY}px, 0) scale(${combinedScale}) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
         willChange: "transform, opacity",
       }}
     >
@@ -86,21 +97,21 @@ export const TopHookBanner: React.FC<TopHookBannerProps> = ({
   }
 
   const maxFrames = fps * 3;
-  if (frame > maxFrames + 12) {
+  if (frame > maxFrames + 10) {
     return null;
   }
 
   const enter = spring({
     fps,
     frame,
-    config: { damping: 15, stiffness: 160, mass: 0.7 },
+    config: { damping: 15, stiffness: 170, mass: 0.65 },
   });
-  const exitOpacity = interpolate(frame, [maxFrames - 12, maxFrames], [1, 0], {
+  const exitOpacity = interpolate(frame, [maxFrames - 10, maxFrames], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const translateY = interpolate(enter, [0, 1], [-28, 0], {
+  const translateY = interpolate(enter, [0, 1], [-24, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -109,7 +120,7 @@ export const TopHookBanner: React.FC<TopHookBannerProps> = ({
     <div
       style={{
         position: "absolute",
-        top: isPortrait ? 64 : 34,
+        top: isPortrait ? 86 : 34,
         left: 0,
         right: 0,
         display: "flex",
@@ -126,24 +137,19 @@ export const TopHookBanner: React.FC<TopHookBannerProps> = ({
           display: "inline-flex",
           alignItems: "center",
           gap: 10,
-          padding: "10px 22px",
+          padding: "12px 26px",
           borderRadius: 999,
-          backgroundColor: "rgba(17, 22, 34, 0.72)",
-          backdropFilter: "blur(14px)",
-          WebkitBackdropFilter: "blur(14px)",
-          border: `1px solid ${hexToRgba(accentColor, 0.45)}`,
-          boxShadow: `0 8px 32px rgba(0, 0, 0, 0.45), 0 0 24px ${hexToRgba(
-            accentColor,
-            0.22
-          )}`,
+          backgroundColor: "#141824",
+          border: `1.5px solid ${hexToRgba(accentColor, 0.6)}`,
+          boxShadow: `0 10px 28px rgba(0, 0, 0, 0.55)`,
         }}
       >
-        <Zap size={18} color={accentColor} fill={accentColor} />
+        <Zap size={20} color={accentColor} fill={accentColor} />
         <span
           style={{
             fontFamily: FONTS.mono,
             fontWeight: 700,
-            fontSize: isPortrait ? 20 : 18,
+            fontSize: isPortrait ? 22 : 18,
             letterSpacing: "0.1em",
             textTransform: "uppercase",
             color: COLORS.textPrimary,
@@ -174,13 +180,13 @@ export const AudioSpectrumBar: React.FC<AudioSpectrumBarProps> = ({
     (w) => currentMs >= w.start_ms && currentMs <= w.end_ms + 60
   );
   const energy = activeWord ? 1.0 : 0.28;
-  const barCount = isPortrait ? 20 : 28;
+  const barCount = isPortrait ? 22 : 28;
 
   return (
     <div
       style={{
         position: "absolute",
-        bottom: isPortrait ? 205 : 98,
+        bottom: isPortrait ? 236 : 98,
         left: 0,
         right: 0,
         display: "flex",
@@ -189,7 +195,7 @@ export const AudioSpectrumBar: React.FC<AudioSpectrumBarProps> = ({
         gap: 5,
         height: 28,
         pointerEvents: "none",
-        opacity: 0.75,
+        opacity: 0.8,
       }}
     >
       {Array.from({ length: barCount }, (_, idx) => {
@@ -197,8 +203,8 @@ export const AudioSpectrumBar: React.FC<AudioSpectrumBarProps> = ({
           0.45 +
           0.55 *
             Math.abs(
-              Math.sin(frame * 0.24 + idx * 0.65) *
-                Math.cos(frame * 0.13 - idx * 0.35)
+              Math.sin(frame * 0.26 + idx * 0.65) *
+                Math.cos(frame * 0.15 - idx * 0.35)
             );
         const h = Math.max(4, Math.round(6 + wave * 20 * energy));
         return (
@@ -209,9 +215,6 @@ export const AudioSpectrumBar: React.FC<AudioSpectrumBarProps> = ({
               height: h,
               borderRadius: 999,
               backgroundColor: accentColor,
-              boxShadow: activeWord
-                ? `0 0 8px ${hexToRgba(accentColor, 0.65)}`
-                : "none",
             }}
           />
         );

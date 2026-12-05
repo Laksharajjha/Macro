@@ -6,10 +6,19 @@ from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-AccentColor = Literal["#00F5D4", "#FF4D6D", "#FFB703"]
+AccentColor = Literal[
+    "#00F5D4",
+    "#FF4D6D",
+    "#FFB703",
+    "#2563EB",
+    "#10B981",
+    "#F59E0B",
+]
 SfxCue = Literal["whoosh", "tick", "bass_drop", "none"]
 ComparisonWinner = Literal["left", "right", "neutral"]
 AspectRatio = Literal["16:9", "9:16"]
+TransitionType = Literal["zoom-in", "slide-up", "whip-pan", "cross-fade"]
+MediaTreatment = Literal["editorial_duotone", "full_bleed_ken_burns", "split_doc_card"]
 
 
 class WordTimestamp(BaseModel):
@@ -34,6 +43,7 @@ class BaseScene(BaseModel):
     duration_frames: int = Field(..., ge=1)
     narration_segment: str
     sfx_cue: SfxCue
+    transition_type: TransitionType = "whip-pan"
 
 
 class StatHeroScene(BaseScene):
@@ -183,6 +193,118 @@ class EventTimelineScene(BaseScene):
     events: list[TimelineEvent] = Field(..., min_length=2)
 
 
+# --- 8 Modular Fast-Rendering Beat Components ---
+
+
+class MediaFrameCardScene(BaseScene):
+    """Editorial photo card with Ken Burns motion, vignette, and source attribution."""
+
+    scene_type: Literal["MediaFrameCard"] = "MediaFrameCard"
+    query: str = Field(..., min_length=1)
+    local_path: str = ""
+    headline: str = Field(..., min_length=1)
+    sublabel: str = ""
+    credit: str = ""
+    treatment: MediaTreatment = "full_bleed_ken_burns"
+    accent_color: AccentColor = "#2563EB"
+
+
+class KineticStatHeroScene(BaseScene):
+    """Giant spring-animated stat counter with delta badge and 2-line context."""
+
+    scene_type: Literal["KineticStatHero"] = "KineticStatHero"
+    headline: str = Field(..., min_length=1)
+    sublabel: str
+    target_value: float
+    prefix: str = ""
+    suffix: str = ""
+    delta_badge: str = ""
+    trigger_word: str = Field(..., min_length=1)
+    accent_color: AccentColor = "#2563EB"
+
+
+class SplitVersusClashScene(BaseScene):
+    """Full-height comparison clash card with animated dominance bars."""
+
+    scene_type: Literal["SplitVersusClash"] = "SplitVersusClash"
+    title: str = Field(..., min_length=1)
+    left_header: str = Field(..., min_length=1)
+    right_header: str = Field(..., min_length=1)
+    rows: list[ComparisonRow] = Field(..., min_length=1)
+    accent_color: AccentColor = "#2563EB"
+
+
+class NodeFlowDiagramScene(BaseScene):
+    """3-5 connected architecture/supply-chain/money-flow nodes with SVG pulses."""
+
+    scene_type: Literal["NodeFlowDiagram"] = "NodeFlowDiagram"
+    title: str = Field(..., min_length=1)
+    subtitle: str = ""
+    nodes: list[EntityFlowNode] = Field(..., min_length=2)
+    edges: list[EntityFlowEdge] = Field(default_factory=list)
+    accent_color: AccentColor = "#2563EB"
+
+
+class NewspaperHighlightScene(BaseScene):
+    """Dark-mode document/headline snippet with animated highlighter sweep."""
+
+    scene_type: Literal["NewspaperHighlight"] = "NewspaperHighlight"
+    source_name: str = Field(..., min_length=1)
+    date_label: str = Field(..., min_length=1)
+    headline_text: str = Field(..., min_length=1)
+    highlight_phrase: str
+    url_domain: str = Field(..., min_length=1)
+    accent_color: AccentColor = "#2563EB"
+
+
+class ScrubMilestone(BaseModel):
+    """Rich milestone item for ScrubbingTimeline."""
+
+    date: str = Field(..., min_length=1)
+    headline: str = Field(..., min_length=1)
+    description: str = ""
+    impact_label: str = Field(..., min_length=1)
+    is_negative: bool = False
+    trigger_word: str | None = None
+
+
+class ScrubbingTimelineScene(BaseScene):
+    """Vertically centered milestone rail with active spotlight zoom."""
+
+    scene_type: Literal["ScrubbingTimeline"] = "ScrubbingTimeline"
+    title: str = Field(..., min_length=1)
+    accent_color: AccentColor = "#2563EB"
+    events: list[ScrubMilestone] = Field(..., min_length=2)
+
+
+class TerminalLine(BaseModel):
+    """Single console/blueprint line in TerminalCodeReveal."""
+
+    prefix: str = "$"
+    code: str = Field(..., min_length=1)
+    highlight: bool = False
+
+
+class TerminalCodeRevealScene(BaseScene):
+    """Dark-mode console/blueprint step reveal."""
+
+    scene_type: Literal["TerminalCodeReveal"] = "TerminalCodeReveal"
+    title: str = Field(..., min_length=1)
+    subtitle: str = ""
+    lines: list[TerminalLine] = Field(..., min_length=2)
+    accent_color: AccentColor = "#2563EB"
+
+
+class KineticQuoteCardScene(BaseScene):
+    """Bold editorial statement with synchronized word-by-word emphasis."""
+
+    scene_type: Literal["KineticQuoteCard"] = "KineticQuoteCard"
+    quote_text: str = Field(..., min_length=1)
+    attribution: str = ""
+    sublabel: str = ""
+    accent_color: AccentColor = "#2563EB"
+
+
 Scene = Annotated[
     Union[
         StatHeroScene,
@@ -192,6 +314,14 @@ Scene = Annotated[
         SplitComparisonScene,
         RacingBarsScene,
         EventTimelineScene,
+        MediaFrameCardScene,
+        KineticStatHeroScene,
+        SplitVersusClashScene,
+        NodeFlowDiagramScene,
+        NewspaperHighlightScene,
+        ScrubbingTimelineScene,
+        TerminalCodeRevealScene,
+        KineticQuoteCardScene,
     ],
     Field(discriminator="scene_type"),
 ]
@@ -204,9 +334,10 @@ class VideoStoryboard(BaseModel):
     title: str = Field(..., min_length=1)
     description: str
     tags: list[str] = Field(default_factory=list)
-    genre: str = "macro_finance"
+    genre: str = "markets"
     hook_badge: str = ""
     loop_bridge_text: str = ""
+    accent_color: AccentColor = "#2563EB"
     aspect_ratio: AspectRatio = "16:9"
     fps: int = Field(default=30, ge=1)
     total_duration_frames: int = Field(..., ge=1)

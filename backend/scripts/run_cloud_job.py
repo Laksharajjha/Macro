@@ -29,6 +29,7 @@ from app.integrations.youtube import upload_to_youtube  # noqa: E402
 from app.models.video import VideoJob  # noqa: E402
 from app.pipeline.analyst import generate_storyboard  # noqa: E402
 from app.pipeline.audio import synthesize_and_align  # noqa: E402
+from app.pipeline.media_resolver import resolve_storyboard_media  # noqa: E402
 from app.pipeline.scout import (  # noqa: E402
     Genre,
     build_topic_candidate_for_query,
@@ -106,8 +107,9 @@ def run_render_mode(
         )
         VideoStoryboard.model_validate_json(storyboard.model_dump_json(by_alias=True))
 
-        # 4. Voice & Alignment (no DB session open)
+        # 4. Voice, Alignment & Keyless Media Resolution (no DB session open)
         storyboard = synthesize_and_align(storyboard, mock_audio=False)
+        storyboard = resolve_storyboard_media(storyboard, active_job_id)
         storyboard_json = storyboard.model_dump_json(by_alias=True, indent=2)
 
         # 5. Thumbnails + Remotion MP4 Render (no DB session open)

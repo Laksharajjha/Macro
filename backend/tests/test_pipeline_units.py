@@ -73,11 +73,17 @@ def test_mock_storyboard_7_scenes_and_frame_alignment() -> None:
     )
     sb = build_mock_storyboard(candidate, target_seconds=35, aspect_ratio="9:16")
     assert sb.aspect_ratio == "9:16"
+    assert sb.fps == 30
     assert sb.hook_badge != ""
     assert sb.loop_bridge_text != ""
-    assert len(sb.scenes) == 7
-    assert len({s.scene_type for s in sb.scenes}) == 7
-    assert sb.scenes[0].scene_type in ("stat_hero", "line_chart")
+    assert len(sb.scenes) >= 6
+    assert len({s.scene_type for s in sb.scenes}) >= 4
+    assert sb.scenes[0].scene_type in (
+        "NewspaperHighlight",
+        "KineticStatHero",
+        "SplitVersusClash",
+        "TerminalCodeReveal",
+    )
     for i in range(1, len(sb.scenes)):
         assert sb.scenes[i].scene_type != sb.scenes[i - 1].scene_type
 

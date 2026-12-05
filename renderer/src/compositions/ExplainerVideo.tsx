@@ -24,6 +24,14 @@ import { EntityFlowScene } from "../scenes/EntityFlowScene";
 import { SplitComparisonScene } from "../scenes/SplitComparisonScene";
 import { RacingBarsScene } from "../scenes/RacingBarsScene";
 import { EventTimelineScene } from "../scenes/EventTimelineScene";
+import { MediaFrameCard } from "../scenes/MediaFrameCard";
+import { KineticStatHero } from "../scenes/KineticStatHero";
+import { SplitVersusClash } from "../scenes/SplitVersusClash";
+import { NodeFlowDiagram } from "../scenes/NodeFlowDiagram";
+import { NewspaperHighlight } from "../scenes/NewspaperHighlight";
+import { ScrubbingTimeline } from "../scenes/ScrubbingTimeline";
+import { TerminalCodeReveal } from "../scenes/TerminalCodeReveal";
+import { KineticQuoteCard } from "../scenes/KineticQuoteCard";
 
 function resolveMediaSrc(path: string): string {
   if (
@@ -37,14 +45,26 @@ function resolveMediaSrc(path: string): string {
   return staticFile(clean);
 }
 
-function getSceneAccent(scene: Scene | undefined): string {
-  if (!scene) return COLORS.cyan;
+function getSceneAccent(
+  scene: Scene | undefined,
+  storyboardAccent?: string
+): string {
+  const fallback = storyboardAccent || COLORS.cyan;
+  if (!scene) return fallback;
   switch (scene.scene_type) {
     case "stat_hero":
     case "line_chart":
     case "racing_bars":
     case "event_timeline":
-      return scene.accent_color;
+    case "MediaFrameCard":
+    case "KineticStatHero":
+    case "SplitVersusClash":
+    case "NodeFlowDiagram":
+    case "NewspaperHighlight":
+    case "ScrubbingTimeline":
+    case "TerminalCodeReveal":
+    case "KineticQuoteCard":
+      return scene.accent_color || fallback;
     case "headline_callout":
     case "split_comparison":
       return COLORS.gold;
@@ -58,6 +78,22 @@ const SceneRenderer: React.FC<{
   wordTimestamps: WordTimestamp[];
 }> = ({ scene, wordTimestamps }) => {
   switch (scene.scene_type) {
+    case "MediaFrameCard":
+      return <MediaFrameCard scene={scene} />;
+    case "KineticStatHero":
+      return <KineticStatHero scene={scene} wordTimestamps={wordTimestamps} />;
+    case "SplitVersusClash":
+      return <SplitVersusClash scene={scene} />;
+    case "NodeFlowDiagram":
+      return <NodeFlowDiagram scene={scene} />;
+    case "NewspaperHighlight":
+      return <NewspaperHighlight scene={scene} />;
+    case "ScrubbingTimeline":
+      return <ScrubbingTimeline scene={scene} wordTimestamps={wordTimestamps} />;
+    case "TerminalCodeReveal":
+      return <TerminalCodeReveal scene={scene} />;
+    case "KineticQuoteCard":
+      return <KineticQuoteCard scene={scene} />;
     case "stat_hero":
       return <StatHeroScene scene={scene} wordTimestamps={wordTimestamps} />;
     case "line_chart":
@@ -76,6 +112,7 @@ const SceneRenderer: React.FC<{
 };
 
 export const ExplainerVideo: React.FC<VideoStoryboard> = ({
+  accent_color,
   total_duration_frames,
   hook_badge,
   audio_path,
@@ -95,7 +132,7 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
     [scenes, frame]
   );
 
-  const activeAccent = getSceneAccent(activeScene);
+  const activeAccent = getSceneAccent(activeScene, accent_color);
 
   const progressPct = Math.min(
     100,
@@ -131,7 +168,10 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
             from={scene.start_frame}
             durationInFrames={scene.duration_frames}
           >
-            <CinemaCamera durationFrames={scene.duration_frames}>
+            <CinemaCamera
+              durationFrames={scene.duration_frames}
+              transitionType={scene.transition_type}
+            >
               <SceneRenderer scene={scene} wordTimestamps={word_timestamps} />
             </CinemaCamera>
           </Sequence>
