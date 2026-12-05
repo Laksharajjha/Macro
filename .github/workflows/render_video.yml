@@ -1,0 +1,131 @@
+name: Cloud Video Render & Publish Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Existing VideoJob ID in Neon Postgres (optional)"
+        required: false
+        default: ""
+      aspect_ratio:
+        description: "9:16 or 16:9"
+        required: false
+        default: "9:16"
+        type: choice
+        options:
+          - "9:16"
+          - "16:9"
+      genre:
+        description: "Optional genre filter"
+        required: false
+        default: ""
+      topic:
+        description: "Custom topic (leave blank for auto-discover)"
+        required: false
+        default: ""
+      mode:
+        description: "Workflow mode: render or publish"
+        required: false
+        default: "render"
+        type: choice
+        options:
+          - "render"
+          - "publish"
+  schedule:
+    # 2 daily 9:16 Shorts (02:00 UTC and 12:00 UTC)
+    - cron: "0 2,12 * * *"
+    # 1 Saturday 16:9 Deep-Dive (06:00 UTC)
+    - cron: "0 6 * * 6"
+
+permissions:
+  contents: write
+
+jobs:
+  cloud-video-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system FFmpeg & Google Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg wget gnupg
+          wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
+
+      - name: Cache renderer node_modules
+        uses: actions/cache@v4
+        with:
+          path: renderer/node_modules
+          key: npm-${{ runner.os }}-${{ hashFiles('renderer/package-lock.json') }}
+
+      - name: Install renderer dependencies
+        run: npm --prefix renderer ci
+
+      - name: Cache Python venv
+        uses: actions/cache@v4
+        with:
+          path: backend/.venv
+          key: venv-${{ runner.os }}-${{ hashFiles('backend/pyproject.toml') }}
+
+      - name: Install backend dependencies
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install --upgrade pip
+          backend/.venv/bin/pip install -e backend
+
+      - name: Cache HuggingFace faster-whisper models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-whisper-tiny-en-${{ runner.os }}
+
+      - name: Determine schedule parameters
+        id: params
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "0 6 * * 6" ]; then
+            echo "aspect_ratio=16:9" >> "$GITHUB_OUTPUT"
+            echo "mode=render" >> "$GITHUB_OUTPUT"
+          else
+            echo "aspect_ratio=${{ github.event.inputs.aspect_ratio || '9:16' }}" >> "$GITHUB_OUTPUT"
+            echo "mode=${{ github.event.inputs.mode || 'render' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run cloud job
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ADMIN_TELEGRAM_CHAT_ID: ${{ secrets.ADMIN_TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_DEFAULT_PRIVACY: ${{ secrets.YT_DEFAULT_PRIVACY || 'private' }}
+          REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+        run: |
+          backend/.venv/bin/python backend/scripts/run_cloud_job.py \
+            --mode "${{ steps.params.outputs.mode }}" \
+            --job-id "${{ github.event.inputs.job_id }}" \
+            --aspect-ratio "${{ steps.params.outputs.aspect_ratio }}" \
+            --genre "${{ github.event.inputs.genre }}" \
+            --topic "${{ github.event.inputs.topic }}"

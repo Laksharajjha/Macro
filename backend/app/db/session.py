@@ -1,6 +1,6 @@
 """SQLAlchemy engine and session factory (SQLite local default, PostgreSQL/Neon compatible)."""
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.core.config import settings
@@ -18,3 +18,25 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 class Base(DeclarativeBase):
     """Base class for SQLAlchemy ORM models."""
+
+
+def ensure_sqlite_schema() -> None:
+    """Create tables and add any missing columns on local SQLite dev databases."""
+    Base.metadata.create_all(bind=engine)
+    if not _is_sqlite:
+        return
+    inspector = inspect(engine)
+    if "video_jobs" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("video_jobs")}
+    migrations = {
+        "hook_badge": "VARCHAR(128)",
+        "description": "TEXT",
+        "selected_thumbnail_index": "INTEGER DEFAULT 0",
+        "artifact_tag": "VARCHAR(128)",
+        "youtube_video_id": "VARCHAR(64)",
+    }
+    with engine.begin() as conn:
+        for col_name, col_type in migrations.items():
+            if col_name not in existing:
+                conn.execute(text(f"ALTER TABLE video_jobs ADD COLUMN {col_name} {col_type}"))

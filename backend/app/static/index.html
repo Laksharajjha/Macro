@@ -191,7 +191,7 @@
         return;
       }
       el.innerHTML = jobs.map(j => {
-        const cls = j.status === "FAILED" || j.status === "REJECTED" ? "err" : (j.status === "READY" || j.status === "APPROVED" ? "" : "warn");
+        const cls = j.status === "FAILED" || j.status === "REJECTED" ? "err" : (j.status === "READY" || j.status === "AWAITING_APPROVAL" || j.status === "APPROVED" || j.status === "PUBLISHED" ? "" : "warn");
         return `
           <div class="item">
             <div class="row-top">
@@ -206,7 +206,7 @@
                 ${j.thumb_0_url ? `<img src="${j.thumb_0_url}" alt="Cyan Thumbnail" />` : ""}
                 ${j.thumb_1_url ? `<img src="${j.thumb_1_url}" alt="Crimson Thumbnail" />` : ""}
               </div>` : ""}
-            ${j.status === "READY" ? `
+            ${(j.status === "READY" || j.status === "AWAITING_APPROVAL") ? `
               <div class="controls">
                 <button class="btn-cyan" onclick="decideJob('${j.id}', 'approve')">Approve</button>
                 <button class="btn-crimson" onclick="decideJob('${j.id}', 'reject')">Reject</button>

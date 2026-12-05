@@ -34,9 +34,21 @@ class Settings:
     elevenlabs_api_key: str = os.getenv("ELEVENLABS_API_KEY", "")
     elevenlabs_voice_id: str = os.getenv("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB")
 
-    # Optional Telegram Admin Notifications
+    # Telegram Control Plane
     telegram_bot_token: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
     admin_telegram_chat_id: str = os.getenv("ADMIN_TELEGRAM_CHAT_ID", "")
+    telegram_webhook_secret: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
+
+    # Cloud Orchestration (Render + GitHub Actions)
+    render_external_url: str = os.getenv("RENDER_EXTERNAL_URL", "")
+    github_token: str = os.getenv("GITHUB_TOKEN", "")
+    github_repo: str = os.getenv("GITHUB_REPO", "")
+
+    # YouTube Data API v3
+    yt_client_id: str = os.getenv("YT_CLIENT_ID", "")
+    yt_client_secret: str = os.getenv("YT_CLIENT_SECRET", "")
+    yt_refresh_token: str = os.getenv("YT_REFRESH_TOKEN", "")
+    yt_default_privacy: str = os.getenv("YT_DEFAULT_PRIVACY", "private")
 
     sec_user_agent: str = os.getenv(
         "SEC_USER_AGENT", "MacroPulseFactory/1.0 (research@macropulse.local)"

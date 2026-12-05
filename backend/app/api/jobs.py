@@ -1,22 +1,32 @@
-"""API endpoints for Multi-Genre Scout, VideoJob orchestration, and Studio approval."""
+"""API endpoints for Multi-Genre Scout, VideoJob orchestration, and Telegram webhook."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import subprocess
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
+from telegram import Bot, Update
 
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.integrations.github_dispatch import (
+    dispatch_render_workflow,
+    is_github_cloud_configured,
+)
+from app.integrations.telegram_bot import (
+    build_approval_keyboard,
+    process_callback_query,
+    send_approval_preview,
+)
 from app.models.video import VideoJob
 from app.pipeline.analyst import generate_storyboard
 from app.pipeline.audio import synthesize_and_align
@@ -60,6 +70,9 @@ class JobResponse(BaseModel):
     genre: str
     aspect_ratio: str
     status: str
+    hook_badge: str | None = None
+    selected_thumbnail_index: int = 0
+    youtube_video_id: str | None = None
     video_url: str | None = None
     thumb_0_url: str | None = None
     thumb_1_url: str | None = None
@@ -76,6 +89,9 @@ def _job_to_response(job: VideoJob) -> JobResponse:
         genre=job.genre,
         aspect_ratio=job.aspect_ratio,
         status=job.status,
+        hook_badge=job.hook_badge,
+        selected_thumbnail_index=job.selected_thumbnail_index,
+        youtube_video_id=job.youtube_video_id,
         video_url=f"/media/videos/{Path(job.video_path).name}" if job.video_path else None,
         thumb_0_url=f"/media/{job.thumb_0_path}" if job.thumb_0_path else None,
         thumb_1_url=f"/media/{job.thumb_1_path}" if job.thumb_1_path else None,
@@ -85,22 +101,7 @@ def _job_to_response(job: VideoJob) -> JobResponse:
     )
 
 
-def _send_telegram_notification(message: str) -> None:
-    """Send optional Telegram admin alert if credentials are configured."""
-    if not settings.telegram_bot_token or not settings.admin_telegram_chat_id:
-        return
-    url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage"
-    try:
-        with httpx.Client(timeout=10.0) as client:
-            client.post(
-                url,
-                json={"chat_id": settings.admin_telegram_chat_id, "text": message},
-            )
-    except Exception as exc:
-        logger.warning("Telegram notification failed: %s", exc)
-
-
-def _run_job_pipeline(
+def _run_local_job_pipeline(
     job_id: str,
     topic: str,
     genre: Genre,
@@ -127,6 +128,8 @@ def _run_job_pipeline(
             target_seconds=target_seconds,
             aspect_ratio=aspect_ratio,
         )
+        job.hook_badge = storyboard.hook_badge
+        job.description = storyboard.description
         job.status = "AUDIO_SYNC"
         db.commit()
 
@@ -162,11 +165,18 @@ def _run_job_pipeline(
         )
 
         job.video_path = out_rel
-        job.status = "READY"
+        job.status = "AWAITING_APPROVAL"
         db.commit()
+        db.refresh(job)
 
-        _send_telegram_notification(
-            f"Macro Pulse READY [{aspect_ratio}] ({genre}): {topic}\nVideo: {out_rel}"
+        asyncio.run(
+            send_approval_preview(
+                job=job,
+                mp4_path=_RENDERER_DIR / out_rel,
+                thumb_0=_RENDERER_DIR / "public" / t0,
+                thumb_1=_RENDERER_DIR / "public" / t1,
+                storyboard=storyboard,
+            )
         )
     except Exception as exc:
         logger.exception("Pipeline failed for job %s", job_id)
@@ -190,7 +200,7 @@ def scout_trending(
 
 @router.post("/jobs", response_model=JobResponse)
 def create_job(req: CreateJobRequest, db: Session = Depends(get_db)) -> JobResponse:
-    """Create a VideoJob and launch the end-to-end generation pipeline in background."""
+    """Create a VideoJob and dispatch to GitHub Actions (cloud) or local worker thread."""
     slug = "".join(c if c.isalnum() else "_" for c in req.topic.lower()).strip("_")[:40]
     job = VideoJob(
         video_id=f"topic_{slug or 'macro'}",
@@ -203,12 +213,21 @@ def create_job(req: CreateJobRequest, db: Session = Depends(get_db)) -> JobRespo
     db.commit()
     db.refresh(job)
 
-    worker = threading.Thread(
-        target=_run_job_pipeline,
-        args=(job.id, req.topic, req.genre, req.aspect_ratio, req.target_seconds, req.mock_audio),
-        daemon=True,
-    )
-    worker.start()
+    if is_github_cloud_configured():
+        dispatch_render_workflow(
+            job_id=job.id,
+            aspect_ratio=req.aspect_ratio,
+            genre=req.genre,
+            topic=req.topic,
+            mode="render",
+        )
+    else:
+        worker = threading.Thread(
+            target=_run_local_job_pipeline,
+            args=(job.id, req.topic, req.genre, req.aspect_ratio, req.target_seconds, req.mock_audio),
+            daemon=True,
+        )
+        worker.start()
     return _job_to_response(job)
 
 
@@ -234,14 +253,45 @@ def decide_job(
     decision: Literal["approve", "reject"],
     db: Session = Depends(get_db),
 ) -> JobResponse:
-    """Mark a READY VideoJob as APPROVED or REJECTED."""
+    """Approve & publish or reject a VideoJob."""
     job = db.get(VideoJob, job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    job.status = "APPROVED" if decision == "approve" else "REJECTED"
-    db.commit()
+    process_callback_query(f"{decision}:{job_id}", db)
     db.refresh(job)
-    _send_telegram_notification(
-        f"Macro Pulse {job.status}: {job.topic} ({job.aspect_ratio})"
-    )
     return _job_to_response(job)
+
+
+@router.post("/telegram/webhook")
+async def telegram_webhook(
+    request: Request,
+    db: Session = Depends(get_db),
+    x_telegram_bot_api_secret_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Receive Telegram webhook updates (verified by X-Telegram-Bot-Api-Secret-Token)."""
+    if settings.telegram_webhook_secret:
+        if x_telegram_bot_api_secret_token != settings.telegram_webhook_secret:
+            raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret")
+
+    payload = await request.json()
+    if not settings.telegram_bot_token:
+        return {"ok": True, "ignored": "TELEGRAM_BOT_TOKEN unset"}
+
+    bot = Bot(token=settings.telegram_bot_token)
+    update = Update.de_json(payload, bot)
+    if update and update.callback_query and update.callback_query.data:
+        query = update.callback_query
+        alert_text, updated_caption = process_callback_query(query.data, db)
+        await bot.answer_callback_query(callback_query_id=query.id, text=alert_text[:200])
+        if updated_caption and query.message:
+            job_id = query.data.split(":", 1)[1] if ":" in query.data else ""
+            try:
+                await bot.edit_message_caption(
+                    chat_id=query.message.chat_id,
+                    message_id=query.message.message_id,
+                    caption=updated_caption,
+                    reply_markup=build_approval_keyboard(job_id) if job_id else None,
+                )
+            except Exception as exc:
+                logger.debug("Webhook edit_message_caption skipped: %s", exc)
+    return {"ok": True}
