@@ -53,7 +53,9 @@ def main() -> int:
         }
         flow = InstalledAppFlow.from_client_config(client_config, SCOPES)
 
-    creds = flow.run_local_server(port=0, prompt="consent", access_type="offline")
+    creds = flow.run_local_server(
+        port=0, prompt="select_account consent", access_type="offline"
+    )
     refresh_token = creds.refresh_token
     if not refresh_token:
         print("Error: Google did not return a refresh_token.", file=sys.stderr)
