@@ -190,7 +190,8 @@ export const StatHeroScene: React.FC<StatHeroSceneProps> = ({
             0.16
           )}`,
           opacity: interpolate(cardSlam, [0, 1], [0, 1]),
-          transform: `scale(${interpolate(cardSlam, [0, 1], [0.88, 1])})`,
+          transform: `scale(${interpolate(cardSlam, [0, 1], [0.88, 1])}) translateZ(0)`,
+          willChange: "transform, opacity",
         }}
       >
         {/* 3D Glassmorphic Hero Card */}
@@ -200,6 +201,8 @@ export const StatHeroScene: React.FC<StatHeroSceneProps> = ({
             backgroundColor: "rgba(15, 20, 32, 0.86)",
             backdropFilter: "blur(18px)",
             WebkitBackdropFilter: "blur(18px)",
+            willChange: "transform, opacity",
+            transform: "translateZ(0)",
             boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.12)",
             padding: isPortrait ? "60px 42px" : "74px 86px",
             display: "flex",

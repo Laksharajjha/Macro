@@ -59,7 +59,8 @@ export const CinemaCamera: React.FC<CinemaCameraProps> = ({
     <AbsoluteFill
       style={{
         transformOrigin: "center center",
-        transform: `perspective(1400px) translateX(${entryTranslateX}px) scale(${combinedScale}) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
+        transform: `perspective(1400px) translateX(${entryTranslateX}px) scale(${combinedScale}) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(0)`,
+        willChange: "transform, opacity",
       }}
     >
       {children}
@@ -115,7 +116,8 @@ export const TopHookBanner: React.FC<TopHookBannerProps> = ({
         justifyContent: "center",
         pointerEvents: "none",
         opacity: Math.min(enter, exitOpacity),
-        transform: `translateY(${translateY}px)`,
+        transform: `translateY(${translateY}px) translateZ(0)`,
+        willChange: "transform, opacity",
         zIndex: 20,
       }}
     >

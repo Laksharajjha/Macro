@@ -208,7 +208,7 @@ class VideoStoryboard(BaseModel):
     hook_badge: str = ""
     loop_bridge_text: str = ""
     aspect_ratio: AspectRatio = "16:9"
-    fps: int = Field(default=60, ge=1)
+    fps: int = Field(default=30, ge=1)
     total_duration_frames: int = Field(..., ge=1)
     audio_path: str
     bgm_path: str

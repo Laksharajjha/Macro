@@ -114,7 +114,8 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
           border: "1px solid rgba(255, 255, 255, 0.12)",
           boxShadow:
             "0 20px 48px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
-          transform: `scale(${chunkScale})`,
+          transform: `scale(${chunkScale}) translateZ(0)`,
+          willChange: "transform, opacity",
         }}
       >
         {activeChunk.map((wt, idx) => {

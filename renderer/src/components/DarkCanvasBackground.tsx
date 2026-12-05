@@ -56,6 +56,8 @@ export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
             0.16
           )} 0%, transparent 70%)`,
           filter: "blur(48px)",
+          willChange: "transform, opacity",
+          transform: "translateZ(0)",
         }}
       />
       <div
@@ -96,7 +98,8 @@ export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
           bottom: isPortrait ? -120 : -80,
           height: isPortrait ? height * 0.52 : height * 0.58,
           transformOrigin: "center bottom",
-          transform: "perspective(900px) rotateX(62deg)",
+          transform: "perspective(900px) rotateX(62deg) translateZ(0)",
+          willChange: "transform, opacity",
           opacity: 0.22,
           maskImage:
             "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 40%, rgba(0,0,0,1) 100%)",

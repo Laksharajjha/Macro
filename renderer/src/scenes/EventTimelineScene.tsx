@@ -122,6 +122,8 @@ export const EventTimelineScene: React.FC<EventTimelineSceneProps> = ({
           ...CARD_STYLE,
           backgroundColor: "rgba(17, 22, 34, 0.88)",
           backdropFilter: "blur(14px)",
+          willChange: "transform, opacity",
+          transform: "translateZ(0)",
           flex: 1,
           position: "relative",
           overflow: "hidden",

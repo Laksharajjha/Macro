@@ -249,6 +249,8 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
           ...CARD_STYLE,
           backgroundColor: "rgba(17, 22, 34, 0.88)",
           backdropFilter: "blur(14px)",
+          willChange: "transform, opacity",
+          transform: "translateZ(0)",
           padding: isPortrait ? "24px 20px" : "28px 32px",
           overflow: "hidden",
           position: "relative",

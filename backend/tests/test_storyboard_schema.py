@@ -163,7 +163,7 @@ def test_storyboard_json_and_dict_roundtrip() -> None:
     payload = _sample_storyboard_payload()
     model = VideoStoryboard.model_validate(payload)
 
-    assert model.fps == 60
+    assert model.fps == 30
     assert len(model.scenes) == 7
 
     # JSON roundtrip using aliases ("from" on EntityFlowEdge)

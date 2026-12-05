@@ -31,7 +31,7 @@ Both implementations MUST remain strictly synchronized in field names, types, en
 | `hook_badge` | `string` | Default: `""` | Top safe-zone frosted pill (max 4 words, first 3s) |
 | `loop_bridge_text` | `string` | Default: `""` | Optional closing loop bridge line |
 | `aspect_ratio` | `AspectRatio` | Default: `"16:9"` | `"16:9"` (1920x1080) or `"9:16"` (1080x1920) |
-| `fps` | `integer` | Default: `60` | Positive integer frames per second |
+| `fps` | `integer` | Default: `30` | Positive integer frames per second |
 | `total_duration_frames` | `integer` | Required | Positive integer (`>= 1`) |
 | `audio_path` | `string` | Required | Path or URI to narration audio |
 | `bgm_path` | `string` | Required | Path or URI to background music |

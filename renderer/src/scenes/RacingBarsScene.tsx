@@ -131,6 +131,8 @@ export const RacingBarsScene: React.FC<RacingBarsSceneProps> = ({ scene }) => {
           ...CARD_STYLE,
           backgroundColor: "rgba(17, 22, 34, 0.88)",
           backdropFilter: "blur(14px)",
+          willChange: "transform, opacity",
+          transform: "translateZ(0)",
           flex: 1,
           padding: isPortrait ? "32px 26px" : "36px 44px",
           position: "relative",

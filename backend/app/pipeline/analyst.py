@@ -100,7 +100,7 @@ def build_mock_storyboard(
     aspect_ratio: AspectRatio = "9:16",
 ) -> VideoStoryboard:
     """Build a deterministic, retention-engineered VideoStoryboard when GEMINI_API_KEY is unset."""
-    fps = 60
+    fps = 30
     primary_series = candidate.series[0] if candidate.series else None
     secondary_series = candidate.series[1] if len(candidate.series) > 1 else primary_series
 
@@ -353,7 +353,7 @@ def generate_storyboard(
         f"Hook Angle: {candidate.hook_angle}\n"
         f"Statistical Summary: {candidate.statistical_summary}\n"
         f"Live Headlines: {json.dumps(candidate.news_headlines)}\n"
-        f"Target Duration: {target_seconds} seconds ({target_seconds * 60} frames at fps=60)\n"
+        f"Target Duration: {target_seconds} seconds ({target_seconds * 30} frames at fps=30)\n"
         f"Target Scene Count: ~{approx_scenes} scenes\n"
         f"Verified Series Data:\n{json.dumps(series_payload, indent=2)}\n\n"
         "Generate the complete VideoStoryboard JSON now."
@@ -376,6 +376,7 @@ def generate_storyboard(
     storyboard = VideoStoryboard.model_validate_json(response.text)
     storyboard.aspect_ratio = aspect_ratio
     storyboard.genre = candidate.genre
+    storyboard.fps = 30
     storyboard.bgm_path = "/sfx/ambient_bed.wav"
 
     for idx in range(1, len(storyboard.scenes)):

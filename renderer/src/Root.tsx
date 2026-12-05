@@ -13,7 +13,7 @@ const calculateMetadata: CalculateMetadataFunction<VideoStoryboard> = ({
   const isPortrait = props.aspect_ratio === "9:16";
   return {
     durationInFrames: props.total_duration_frames,
-    fps: props.fps,
+    fps: props.fps || 30,
     width: isPortrait ? 1080 : 1920,
     height: isPortrait ? 1920 : 1080,
   };
@@ -25,7 +25,7 @@ export const RemotionRoot: React.FC = () => {
       id="MacroPulseVideo"
       component={ExplainerVideo}
       durationInFrames={defaultStoryboard.total_duration_frames}
-      fps={defaultStoryboard.fps}
+      fps={defaultStoryboard.fps || 30}
       width={defaultStoryboard.aspect_ratio === "9:16" ? 1080 : 1920}
       height={defaultStoryboard.aspect_ratio === "9:16" ? 1920 : 1080}
       schema={VideoStoryboardSchema}

@@ -84,6 +84,8 @@ export const SplitComparisonScene: React.FC<SplitComparisonSceneProps> = ({
           ...CARD_STYLE,
           backgroundColor: "rgba(17, 22, 34, 0.90)",
           backdropFilter: "blur(14px)",
+          willChange: "transform, opacity",
+          transform: "translateZ(0)",
           flex: isPortrait ? "0 1 auto" : 1,
           padding: isPortrait ? "28px 24px" : "36px 44px",
           display: "flex",

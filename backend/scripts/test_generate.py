@@ -148,6 +148,11 @@ def main() -> int:
         "src/index.ts",
         "MacroPulseVideo",
         out_rel,
+        "--gl=angle",
+        "--angle-backend=swiftshader",
+        "--image-format=jpeg",
+        "--jpeg-quality=95",
+        "--crf=18",
         "--concurrency=2",
     ]
     logger.info("Running Remotion render: %s", " ".join(cmd))

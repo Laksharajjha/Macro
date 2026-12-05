@@ -137,6 +137,8 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
           ...CARD_STYLE,
           backgroundColor: "rgba(17, 22, 34, 0.86)",
           backdropFilter: "blur(14px)",
+          willChange: "transform, opacity",
+          transform: "translateZ(0)",
           flex: 1,
           position: "relative",
           display: "flex",

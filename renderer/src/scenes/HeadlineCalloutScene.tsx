@@ -172,6 +172,8 @@ export const HeadlineCalloutScene: React.FC<HeadlineCalloutSceneProps> = ({
             position: "relative",
             backgroundColor: "rgba(15, 20, 32, 0.94)",
             backdropFilter: "blur(16px)",
+            willChange: "transform, opacity",
+            transform: "translateZ(0)",
             padding: isPortrait ? "48px 40px" : "56px 68px",
             borderColor: hexToRgba(COLORS.gold, 0.35),
           }}

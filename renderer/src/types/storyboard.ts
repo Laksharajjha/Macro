@@ -178,7 +178,7 @@ export const VideoStoryboardSchema = z
     hook_badge: z.string().default(""),
     loop_bridge_text: z.string().default(""),
     aspect_ratio: AspectRatioSchema.default("16:9"),
-    fps: z.number().int().min(1).default(60),
+    fps: z.number().int().min(1).default(30),
     total_duration_frames: z.number().int().min(1),
     audio_path: z.string(),
     bgm_path: z.string(),
