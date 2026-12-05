@@ -54,8 +54,30 @@ def main() -> int:
         flow = InstalledAppFlow.from_client_config(client_config, SCOPES)
 
     creds = flow.run_local_server(port=0, prompt="consent", access_type="offline")
-    print("\n=== Add this to backend/.env and GitHub Secrets ===")
-    print(f"YT_REFRESH_TOKEN={creds.refresh_token}")
+    refresh_token = creds.refresh_token
+    if not refresh_token:
+        print("Error: Google did not return a refresh_token.", file=sys.stderr)
+        return 1
+
+    env_path = backend_dir / ".env"
+    if env_path.exists():
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    else:
+        lines = []
+    updated = False
+    new_lines = []
+    for ln in lines:
+        if ln.strip().startswith("YT_REFRESH_TOKEN="):
+            new_lines.append(f"YT_REFRESH_TOKEN={refresh_token}")
+            updated = True
+        else:
+            new_lines.append(ln)
+    if not updated:
+        new_lines.append(f"YT_REFRESH_TOKEN={refresh_token}")
+    env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+
+    print("\n=== Saved YT_REFRESH_TOKEN to backend/.env ===")
+    print(f"YT_REFRESH_TOKEN={refresh_token}")
     return 0
 
 
