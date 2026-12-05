@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Macro Pulse Studio — Local Control Center</title>
+  <style>
+    :root {
+      --bg: #07090E;
+      --card: #111622;
+      --card-elev: #161D2D;
+      --border: rgba(255, 255, 255, 0.08);
+      --cyan: #00F5D4;
+      --crimson: #FF4D6D;
+      --gold: #FFB703;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      padding: 28px 36px;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 14px var(--cyan);
+    }
+    h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    select, input, button {
+      background: var(--card-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    input { min-width: 300px; }
+    button { cursor: pointer; transition: transform 0.12s ease, opacity 0.12s ease; }
+    button:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-cyan { background: var(--cyan); color: #07090E; border-color: var(--cyan); }
+    .btn-gold { background: var(--gold); color: #07090E; border-color: var(--gold); }
+    .btn-crimson { background: rgba(255,77,109,0.16); color: var(--crimson); border-color: var(--crimson); }
+    .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; }
+    @media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .panel h2 { font-size: 17px; margin-bottom: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .list { display: flex; flex-direction: column; gap: 14px; }
+    .item {
+      background: var(--card-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0,245,212,0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0,245,212,0.35);
+    }
+    .badge.warn { background: rgba(255,183,3,0.14); color: var(--gold); border-color: rgba(255,183,3,0.4); }
+    .badge.err { background: rgba(255,77,109,0.14); color: var(--crimson); border-color: rgba(255,77,109,0.4); }
+    .thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .thumbs img { width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+    video { width: 100%; max-height: 420px; border-radius: 12px; background: #000; margin-top: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="dot"></div>
+      <h1>Macro Pulse Studio</h1>
+      <span class="badge">LOCAL CONTROL CENTER</span>
+    </div>
+    <div class="controls">
+      <select id="genreFilter">
+        <option value="">All 5 Genres</option>
+        <option value="ai_tech">ai_tech</option>
+        <option value="startup_autopsy">startup_autopsy</option>
+        <option value="crypto_onchain">crypto_onchain</option>
+        <option value="macro_markets">macro_markets</option>
+        <option value="geopolitics_supply">geopolitics_supply</option>
+      </select>
+      <button class="btn-cyan" onclick="scanTrending()">Scan Trending Topics</button>
+    </div>
+  </header>
+
+  <div class="panel" style="margin-bottom: 24px;">
+    <h2>Custom Topic Generator</h2>
+    <div class="controls">
+      <input id="customTopic" type="text" placeholder="e.g. US 10Y-2Y Treasury Yield Curve Inversion vs S&P 500" />
+      <button class="btn-cyan" onclick="createJob(document.getElementById('customTopic').value, 'macro_markets', '9:16', 35)">Generate Short (9:16)</button>
+      <button class="btn-gold" onclick="createJob(document.getElementById('customTopic').value, 'macro_markets', '16:9', 60)">Generate Deep-Dive (16:9)</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Live Trending &amp; Outlier Topics</h2>
+      <div id="scoutList" class="list">
+        <p class="muted">Click "Scan Trending Topics" to discover live anomalies across all 5 genres.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Render Queue &amp; Approval</h2>
+      <div id="jobsList" class="list">
+        <p class="muted">No jobs yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function scanTrending() {
+      const el = document.getElementById("scoutList");
+      el.innerHTML = '<p class="muted">Scanning live feeds (HN, GitHub, SEC EDGAR, CoinGecko, FRED, yfinance)...</p>';
+      const genre = document.getElementById("genreFilter").value;
+      const url = genre ? `/api/scout?genre=${encodeURIComponent(genre)}&limit=8` : "/api/scout?limit=8";
+      const res = await fetch(url);
+      const items = await res.json();
+      if (!items.length) {
+        el.innerHTML = '<p class="muted">No candidates found.</p>';
+        return;
+      }
+      el.innerHTML = items.map(c => `
+        <div class="item">
+          <div class="row-top">
+            <span class="badge">${c.genre}</span>
+            <span class="badge warn">Viral Score: ${c.viral_potential_score}/100</span>
+          </div>
+          <strong>${c.title}</strong>
+          <div class="muted">${c.hook_angle}</div>
+          <div class="controls">
+            <button class="btn-cyan" onclick="createJob('${c.title.replace(/'/g, "\\'")}', '${c.genre}', '9:16', 35)">Generate Short (9:16)</button>
+            <button class="btn-gold" onclick="createJob('${c.title.replace(/'/g, "\\'")}', '${c.genre}', '16:9', 60)">Generate Deep-Dive (16:9)</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function createJob(topic, genre, aspectRatio, targetSeconds) {
+      if (!topic || !topic.trim()) return alert("Please enter a topic.");
+      await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, genre, aspect_ratio: aspectRatio, target_seconds: targetSeconds })
+      });
+      refreshJobs();
+    }
+
+    async function decideJob(id, decision) {
+      await fetch(`/api/jobs/${id}/${decision}`, { method: "POST" });
+      refreshJobs();
+    }
+
+    async function refreshJobs() {
+      const res = await fetch("/api/jobs");
+      const jobs = await res.json();
+      const el = document.getElementById("jobsList");
+      if (!jobs.length) {
+        el.innerHTML = '<p class="muted">No jobs yet.</p>';
+        return;
+      }
+      el.innerHTML = jobs.map(j => {
+        const cls = j.status === "FAILED" || j.status === "REJECTED" ? "err" : (j.status === "READY" || j.status === "APPROVED" ? "" : "warn");
+        return `
+          <div class="item">
+            <div class="row-top">
+              <span class="badge">${j.aspect_ratio} · ${j.genre}</span>
+              <span class="badge ${cls}">${j.status}</span>
+            </div>
+            <strong>${j.topic}</strong>
+            ${j.error_message ? `<div class="muted" style="color:var(--crimson)">${j.error_message}</div>` : ""}
+            ${j.video_url ? `<video controls src="${j.video_url}"></video>` : ""}
+            ${(j.thumb_0_url || j.thumb_1_url) ? `
+              <div class="thumbs">
+                ${j.thumb_0_url ? `<img src="${j.thumb_0_url}" alt="Cyan Thumbnail" />` : ""}
+                ${j.thumb_1_url ? `<img src="${j.thumb_1_url}" alt="Crimson Thumbnail" />` : ""}
+              </div>` : ""}
+            ${j.status === "READY" ? `
+              <div class="controls">
+                <button class="btn-cyan" onclick="decideJob('${j.id}', 'approve')">Approve</button>
+                <button class="btn-crimson" onclick="decideJob('${j.id}', 'reject')">Reject</button>
+              </div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    refreshJobs();
+    setInterval(refreshJobs, 4000);
+  </script>
+</body>
+</html>

@@ -14,7 +14,8 @@ Both implementations MUST remain strictly synchronized in field names, types, en
   - `#FFB703`: Amber Signal (neutral / warning / highlight)
 - **`SfxCue`**: `"whoosh" | "tick" | "bass_drop" | "none"`
 - **`ComparisonWinner`**: `"left" | "right" | "neutral"`
-- **`SceneType`**: `"stat_hero" | "line_chart" | "headline_callout" | "entity_flow" | "split_comparison"`
+- **`AspectRatio`**: `"16:9" | "9:16"`
+- **`SceneType`**: `"stat_hero" | "line_chart" | "headline_callout" | "entity_flow" | "split_comparison" | "racing_bars" | "event_timeline"`
 
 ---
 
@@ -26,6 +27,10 @@ Both implementations MUST remain strictly synchronized in field names, types, en
 | `title` | `string` | Required | Non-empty video title |
 | `description` | `string` | Required | Video description |
 | `tags` | `string[]` | Default: `[]` | List of topic/SEO tags |
+| `genre` | `string` | Default: `"macro_finance"` | Content vertical / visual mood |
+| `hook_badge` | `string` | Default: `""` | Top safe-zone frosted pill (max 4 words, first 3s) |
+| `loop_bridge_text` | `string` | Default: `""` | Optional closing loop bridge line |
+| `aspect_ratio` | `AspectRatio` | Default: `"16:9"` | `"16:9"` (1920x1080) or `"9:16"` (1080x1920) |
 | `fps` | `integer` | Default: `60` | Positive integer frames per second |
 | `total_duration_frames` | `integer` | Required | Positive integer (`>= 1`) |
 | `audio_path` | `string` | Required | Path or URI to narration audio |
@@ -84,6 +89,8 @@ Animated dark-mode time-series chart with optional point annotations and camera 
 | `data_points` | `LineChartDataPoint[]` | Required | Ordered series (`>= 1` point) |
 | `highlight_index` | `integer` | Required | `>= 0` and `< data_points.length` |
 | `camera_zoom_target_index` | `integer \| null` | Optional (`null`) | If provided, `>= 0` and `< data_points.length` |
+| `threshold_value` | `number \| null` | Optional (`null`) | Optional horizontal reference line value |
+| `threshold_label` | `string \| null` | Optional (`null`) | Optional reference line label (e.g. `"0% Inversion"`) |
 | `accent_color` | `AccentColor` | Required | `"#00F5D4" \| "#FF4D6D" \| "#FFB703"` |
 
 #### `LineChartDataPoint`
@@ -148,6 +155,46 @@ Side-by-side tabular comparison of two regimes, assets, or periods.
 | `left_val` | `string` | Required | Left formatted value |
 | `right_val` | `string` | Required | Right formatted value |
 | `winner` | `ComparisonWinner` | Required | `"left" \| "right" \| "neutral"` |
+
+### 6. `racing_bars`
+Animated horizontal bar race / leaderboard with overtaking value counters.
+
+| Field | Type | Required / Default | Constraints / Notes |
+|---|---|---|---|
+| `scene_type` | `"racing_bars"` | Required | Literal discriminator |
+| `title` | `string` | Required | Leaderboard title |
+| `subtitle` | `string` | Default: `""` | Supporting subtitle |
+| `unit` | `string` | Default: `""` | Value unit suffix/prefix |
+| `accent_color` | `AccentColor` | Required | `"#00F5D4" \| "#FF4D6D" \| "#FFB703"` |
+| `items` | `RacingBarItem[]` | Required | `>= 2` items |
+
+#### `RacingBarItem`
+| Field | Type | Required / Default | Constraints / Notes |
+|---|---|---|---|
+| `ticker` | `string` | Required | Short ticker / badge code |
+| `label` | `string` | Required | Display name |
+| `start_value` | `number` | Required | Initial value at scene start |
+| `end_value` | `number` | Required | Final value at scene end |
+| `color` | `AccentColor \| null` | Optional (`null`) | Optional per-bar accent override |
+
+### 7. `event_timeline`
+Scrolling timeline of dated shock events synced to narration.
+
+| Field | Type | Required / Default | Constraints / Notes |
+|---|---|---|---|
+| `scene_type` | `"event_timeline"` | Required | Literal discriminator |
+| `title` | `string` | Required | Timeline title |
+| `accent_color` | `AccentColor` | Required | `"#00F5D4" \| "#FF4D6D" \| "#FFB703"` |
+| `events` | `TimelineEvent[]` | Required | `>= 2` dated events |
+
+#### `TimelineEvent`
+| Field | Type | Required / Default | Constraints / Notes |
+|---|---|---|---|
+| `date` | `string` | Required | Event date label |
+| `headline` | `string` | Required | Event headline |
+| `impact_label` | `string` | Required | Short impact badge |
+| `is_negative` | `boolean` | Default: `false` | True for crimson shock styling |
+| `trigger_word` | `string \| null` | Optional (`null`) | Optional narration word to focus event |
 
 ---
 

@@ -18,30 +18,40 @@ export const HeadlineCalloutScene: React.FC<HeadlineCalloutSceneProps> = ({
   scene,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const isPortrait = height > width;
 
+  // 3D tilt-in entrance
   const entrance = spring({
     fps,
     frame,
-    config: { damping: 18, stiffness: 105, mass: 0.9 },
+    config: { damping: 15, stiffness: 120, mass: 0.85 },
   });
 
-  // Gentle zoom 1.0 -> 1.06 over the scene duration
+  const tiltX = interpolate(entrance, [0, 1], [14, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const tiltY = interpolate(entrance, [0, 1], [-10, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
   const gentleZoom = interpolate(
     frame,
     [0, scene.duration_frames],
-    [1.0, 1.06],
+    [0.98, 1.05],
     {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }
   );
 
-  // Glowing highlighter sweep across highlight_phrase
-  const sweepStart = Math.min(22, Math.round(scene.duration_frames * 0.2));
+  // Glowing highlighter sweep + animated crimson marker underline
+  const sweepStart = Math.min(18, Math.round(scene.duration_frames * 0.16));
   const sweepEnd = Math.min(
     scene.duration_frames - 10,
-    sweepStart + Math.max(24, Math.round(scene.duration_frames * 0.35))
+    sweepStart + Math.max(22, Math.round(scene.duration_frames * 0.34))
   );
   const sweepProgress = interpolate(frame, [sweepStart, sweepEnd], [0, 100], {
     extrapolateLeft: "clamp",
@@ -76,15 +86,30 @@ export const HeadlineCalloutScene: React.FC<HeadlineCalloutSceneProps> = ({
             color: sweepProgress > 45 ? COLORS.bgObsidian : COLORS.textPrimary,
           }}
         >
+          {/* Highlighter sweep */}
           <span
             style={{
               position: "absolute",
               inset: "4px 0",
               width: `${sweepProgress}%`,
-              backgroundColor: COLORS.gold,
+              background: `linear-gradient(90deg, ${COLORS.gold}, ${COLORS.cyan})`,
               borderRadius: 8,
               boxShadow: `0 0 28px ${hexToRgba(COLORS.gold, 0.55)}`,
               zIndex: 0,
+            }}
+          />
+          {/* Animated red marker underline */}
+          <span
+            style={{
+              position: "absolute",
+              left: 4,
+              bottom: -4,
+              height: 4,
+              width: `${sweepProgress}%`,
+              backgroundColor: COLORS.crimson,
+              borderRadius: 999,
+              boxShadow: `0 0 12px ${hexToRgba(COLORS.crimson, 0.8)}`,
+              zIndex: 2,
             }}
           />
           <span style={{ position: "relative", zIndex: 1 }}>{match}</span>
@@ -100,108 +125,143 @@ export const HeadlineCalloutScene: React.FC<HeadlineCalloutSceneProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "80px 140px 140px",
+        paddingTop: isPortrait ? 140 : 80,
+        paddingBottom: isPortrait ? 240 : 140,
+        paddingLeft: isPortrait ? 52 : 140,
+        paddingRight: isPortrait ? 52 : 140,
       }}
     >
       <div
         style={{
-          ...CARD_STYLE,
+          position: "relative",
           width: "100%",
-          maxWidth: 1320,
-          padding: "56px 68px",
-          opacity: interpolate(entrance, [0, 1], [0, 1], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          }),
-          transform: `scale(${gentleZoom})`,
-          borderColor: hexToRgba(COLORS.gold, 0.25),
+          maxWidth: isPortrait ? 960 : 1320,
+          transform: `perspective(1200px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(${gentleZoom})`,
+          opacity: interpolate(entrance, [0, 1], [0, 1]),
         }}
       >
-        {/* Terminal / News Header Bar */}
+        {/* Stacked blurred background article #2 */}
         <div
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingBottom: 28,
-            marginBottom: 36,
-            borderBottom: `1px solid ${COLORS.cardBorder}`,
+            ...CARD_STYLE,
+            position: "absolute",
+            inset: 0,
+            transform: "translate(-22px, 26px) rotate(-3.2deg) scale(0.95)",
+            backgroundColor: "rgba(22, 29, 45, 0.55)",
+            filter: "blur(3px)",
+            opacity: 0.65,
+          }}
+        />
+        {/* Stacked blurred background article #1 */}
+        <div
+          style={{
+            ...CARD_STYLE,
+            position: "absolute",
+            inset: 0,
+            transform: "translate(20px, 16px) rotate(2.4deg) scale(0.97)",
+            backgroundColor: "rgba(22, 29, 45, 0.72)",
+            filter: "blur(1.5px)",
+            opacity: 0.8,
+          }}
+        />
+
+        {/* Sharp Foreground Terminal / News Card */}
+        <div
+          style={{
+            ...CARD_STYLE,
+            position: "relative",
+            backgroundColor: "rgba(15, 20, 32, 0.94)",
+            backdropFilter: "blur(16px)",
+            padding: isPortrait ? "48px 40px" : "56px 68px",
+            borderColor: hexToRgba(COLORS.gold, 0.35),
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 12,
-                backgroundColor: hexToRgba(COLORS.gold, 0.14),
-                border: `1px solid ${hexToRgba(COLORS.gold, 0.35)}`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: COLORS.gold,
-              }}
-            >
-              <Newspaper size={26} />
-            </div>
-            <div>
-              <div
-                style={{
-                  fontFamily: FONTS.sans,
-                  fontWeight: 700,
-                  fontSize: 28,
-                  color: COLORS.textPrimary,
-                }}
-              >
-                {scene.source_name}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontFamily: FONTS.mono,
-                  fontSize: 18,
-                  color: COLORS.textMuted,
-                  marginTop: 4,
-                }}
-              >
-                <Globe size={16} />
-                <span>{scene.url_domain}</span>
-              </div>
-            </div>
-          </div>
-
           <div
             style={{
-              padding: "10px 20px",
-              borderRadius: 10,
-              backgroundColor: COLORS.cardSurfaceElevated,
-              border: `1px solid ${COLORS.cardBorder}`,
-              fontFamily: FONTS.mono,
-              fontWeight: 700,
-              fontSize: 20,
-              color: COLORS.textSecondary,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 16,
+              paddingBottom: 24,
+              marginBottom: 32,
+              borderBottom: `1px solid ${COLORS.cardBorder}`,
             }}
           >
-            {scene.date_label}
-          </div>
-        </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  backgroundColor: hexToRgba(COLORS.gold, 0.14),
+                  border: `1px solid ${hexToRgba(COLORS.gold, 0.4)}`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: COLORS.gold,
+                }}
+              >
+                <Newspaper size={26} />
+              </div>
+              <div>
+                <div
+                  style={{
+                    fontFamily: FONTS.sans,
+                    fontWeight: 700,
+                    fontSize: isPortrait ? 26 : 28,
+                    color: COLORS.textPrimary,
+                  }}
+                >
+                  {scene.source_name}
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    fontFamily: FONTS.mono,
+                    fontSize: 17,
+                    color: COLORS.textMuted,
+                    marginTop: 4,
+                  }}
+                >
+                  <Globe size={16} />
+                  <span>{scene.url_domain}</span>
+                </div>
+              </div>
+            </div>
 
-        {/* Headline */}
-        <h2
-          style={{
-            fontFamily: FONTS.sans,
-            fontWeight: 800,
-            fontSize: 60,
-            lineHeight: 1.24,
-            color: COLORS.textPrimary,
-            margin: 0,
-            letterSpacing: "-0.02em",
-          }}
-        >
-          {renderHighlightedHeadline()}
-        </h2>
+            <div
+              style={{
+                padding: "10px 18px",
+                borderRadius: 10,
+                backgroundColor: COLORS.cardSurfaceElevated,
+                border: `1px solid ${hexToRgba(COLORS.crimson, 0.4)}`,
+                fontFamily: FONTS.mono,
+                fontWeight: 700,
+                fontSize: 18,
+                color: COLORS.textPrimary,
+              }}
+            >
+              {scene.date_label}
+            </div>
+          </div>
+
+          <h2
+            style={{
+              fontFamily: FONTS.sans,
+              fontWeight: 800,
+              fontSize: isPortrait ? 46 : 60,
+              lineHeight: 1.24,
+              color: COLORS.textPrimary,
+              margin: 0,
+              letterSpacing: "-0.02em",
+            }}
+          >
+            {renderHighlightedHeadline()}
+          </h2>
+        </div>
       </div>
     </AbsoluteFill>
   );

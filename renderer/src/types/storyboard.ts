@@ -9,6 +9,9 @@ export type SfxCue = z.infer<typeof SfxCueSchema>;
 export const ComparisonWinnerSchema = z.enum(["left", "right", "neutral"]);
 export type ComparisonWinner = z.infer<typeof ComparisonWinnerSchema>;
 
+export const AspectRatioSchema = z.enum(["16:9", "9:16"]);
+export type AspectRatio = z.infer<typeof AspectRatioSchema>;
+
 export const WordTimestampSchema = z
   .object({
     word: z.string().min(1),
@@ -57,6 +60,8 @@ export const LineChartSceneSchema = z.object({
   data_points: z.array(LineChartDataPointSchema).min(1),
   highlight_index: z.number().int().nonnegative(),
   camera_zoom_target_index: z.number().int().nonnegative().nullable().optional(),
+  threshold_value: z.number().nullable().optional(),
+  threshold_label: z.string().nullable().optional(),
   accent_color: AccentColorSchema,
 });
 export type LineChartScene = z.infer<typeof LineChartSceneSchema>;
@@ -114,12 +119,52 @@ export const SplitComparisonSceneSchema = z.object({
 });
 export type SplitComparisonScene = z.infer<typeof SplitComparisonSceneSchema>;
 
+export const RacingBarItemSchema = z.object({
+  ticker: z.string().min(1),
+  label: z.string().min(1),
+  start_value: z.number(),
+  end_value: z.number(),
+  color: AccentColorSchema.nullable().optional(),
+});
+export type RacingBarItem = z.infer<typeof RacingBarItemSchema>;
+
+export const RacingBarsSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("racing_bars"),
+  title: z.string().min(1),
+  subtitle: z.string().default(""),
+  unit: z.string().default(""),
+  accent_color: AccentColorSchema,
+  items: z.array(RacingBarItemSchema).min(2),
+});
+export type RacingBarsScene = z.infer<typeof RacingBarsSceneSchema>;
+
+export const TimelineEventSchema = z.object({
+  date: z.string().min(1),
+  headline: z.string().min(1),
+  impact_label: z.string().min(1),
+  is_negative: z.boolean().default(false),
+  trigger_word: z.string().nullable().optional(),
+});
+export type TimelineEvent = z.infer<typeof TimelineEventSchema>;
+
+export const EventTimelineSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("event_timeline"),
+  title: z.string().min(1),
+  accent_color: AccentColorSchema,
+  events: z.array(TimelineEventSchema).min(2),
+});
+export type EventTimelineScene = z.infer<typeof EventTimelineSceneSchema>;
+
 export const SceneSchema = z.discriminatedUnion("scene_type", [
   StatHeroSceneSchema,
   LineChartSceneSchema,
   HeadlineCalloutSceneSchema,
   EntityFlowSceneSchema,
   SplitComparisonSceneSchema,
+  RacingBarsSceneSchema,
+  EventTimelineSceneSchema,
 ]);
 export type Scene = z.infer<typeof SceneSchema>;
 
@@ -129,6 +174,10 @@ export const VideoStoryboardSchema = z
     title: z.string().min(1),
     description: z.string(),
     tags: z.array(z.string()).default([]),
+    genre: z.string().default("macro_finance"),
+    hook_badge: z.string().default(""),
+    loop_bridge_text: z.string().default(""),
+    aspect_ratio: AspectRatioSchema.default("16:9"),
     fps: z.number().int().min(1).default(60),
     total_duration_frames: z.number().int().min(1),
     audio_path: z.string(),

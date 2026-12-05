@@ -19,11 +19,6 @@ interface Point {
   y: number;
 }
 
-const CANVAS_W = 1560;
-const CANVAS_H = 580;
-const NODE_W = 300;
-const NODE_H = 148;
-
 function cubicBezierPoint(
   p0: Point,
   p1: Point,
@@ -44,43 +39,56 @@ function cubicBezierPoint(
 
 export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const isPortrait = height > width;
+
+  const canvasW = isPortrait ? 900 : 1560;
+  const canvasH = isPortrait ? 1040 : 580;
+  const nodeW = isPortrait ? 400 : 300;
+  const nodeH = isPortrait ? 144 : 150;
 
   const nodePositions = useMemo(() => {
     const n = scene.nodes.length;
     const map = new Map<string, Point>();
     if (n === 0) return map;
 
-    if (n <= 4) {
-      const marginX = 190;
-      const usableW = CANVAS_W - marginX * 2;
+    if (isPortrait) {
+      const marginY = 120;
+      const usableH = canvasH - marginY * 2;
       scene.nodes.forEach((node, idx) => {
-        const x = n === 1 ? CANVAS_W / 2 : marginX + (idx / (n - 1)) * usableW;
-        // Slight vertical stagger for 3-4 nodes so flow labels have breathing room
+        const y = n === 1 ? canvasH / 2 : marginY + (idx / (n - 1)) * usableH;
+        const xOffset = n >= 3 ? (idx % 2 === 0 ? -95 : 95) : 0;
+        map.set(node.id, { x: canvasW / 2 + xOffset, y });
+      });
+    } else if (n <= 4) {
+      const marginX = 190;
+      const usableW = canvasW - marginX * 2;
+      scene.nodes.forEach((node, idx) => {
+        const x = n === 1 ? canvasW / 2 : marginX + (idx / (n - 1)) * usableW;
         const yOffset = n >= 3 ? (idx % 2 === 0 ? -48 : 48) : 0;
-        map.set(node.id, { x, y: CANVAS_H / 2 + yOffset });
+        map.set(node.id, { x, y: canvasH / 2 + yOffset });
       });
     } else {
       const cols = Math.ceil(n / 2);
       const marginX = 180;
-      const usableW = CANVAS_W - marginX * 2;
+      const usableW = canvasW - marginX * 2;
       scene.nodes.forEach((node, idx) => {
         const row = Math.floor(idx / cols);
         const col = idx % cols;
-        const x = cols === 1 ? CANVAS_W / 2 : marginX + (col / (cols - 1)) * usableW;
-        const y = row === 0 ? 150 : CANVAS_H - 150;
+        const x = cols === 1 ? canvasW / 2 : marginX + (col / (cols - 1)) * usableW;
+        const y = row === 0 ? 150 : canvasH - 150;
         map.set(node.id, { x, y });
       });
     }
     return map;
-  }, [scene.nodes]);
+  }, [scene.nodes, isPortrait, canvasW, canvasH]);
 
-  const edgeDrawProgress = interpolate(frame, [14, 58], [0, 1], {
+  const edgeDrawProgress = interpolate(frame, [10, 50], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const titleOpacity = interpolate(frame, [0, 15], [0, 1], {
+  const titleOpacity = interpolate(frame, [0, 14], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -88,12 +96,14 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
   return (
     <AbsoluteFill
       style={{
-        padding: "72px 110px 130px",
+        paddingTop: isPortrait ? 140 : 72,
+        paddingBottom: isPortrait ? 240 : 130,
+        paddingLeft: isPortrait ? 48 : 110,
+        paddingRight: isPortrait ? 48 : 110,
         display: "flex",
         flexDirection: "column",
       }}
     >
-      {/* Title */}
       <div style={{ opacity: titleOpacity, marginBottom: 24 }}>
         <div
           style={{
@@ -112,7 +122,7 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
           style={{
             fontFamily: FONTS.sans,
             fontWeight: 800,
-            fontSize: 48,
+            fontSize: isPortrait ? 42 : 48,
             color: COLORS.textPrimary,
             margin: 0,
             letterSpacing: "-0.02em",
@@ -122,10 +132,11 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
         </h2>
       </div>
 
-      {/* Flow Graph Canvas */}
       <div
         style={{
           ...CARD_STYLE,
+          backgroundColor: "rgba(17, 22, 34, 0.86)",
+          backdropFilter: "blur(14px)",
           flex: 1,
           position: "relative",
           display: "flex",
@@ -134,12 +145,11 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
           overflow: "hidden",
         }}
       >
-        <div style={{ position: "relative", width: CANVAS_W, height: CANVAS_H }}>
-          {/* SVG Bezier Edges + Traveling Pulses */}
+        <div style={{ position: "relative", width: canvasW, height: canvasH }}>
           <svg
-            width={CANVAS_W}
-            height={CANVAS_H}
-            viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
+            width={canvasW}
+            height={canvasH}
+            viewBox={`0 0 ${canvasW} ${canvasH}`}
             style={{ position: "absolute", inset: 0, overflow: "visible" }}
           >
             <defs>
@@ -160,60 +170,70 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
               const color = edge.is_negative ? COLORS.crimson : COLORS.cyan;
               const dx = toPt.x - fromPt.x;
               const dy = toPt.y - fromPt.y;
-              const goingRight = dx >= 0;
+              const verticalFlow = isPortrait || Math.abs(dx) < nodeW * 0.6;
 
-              const start: Point = {
-                x: fromPt.x + (goingRight ? NODE_W / 2 : -NODE_W / 2),
-                y: fromPt.y,
-              };
-              const end: Point = {
-                x: toPt.x + (goingRight ? -NODE_W / 2 : NODE_W / 2),
-                y: toPt.y,
-              };
+              let start: Point;
+              let end: Point;
+              let c1: Point;
+              let c2: Point;
 
-              // Fallback if nodes are vertically stacked
-              if (Math.abs(dx) < NODE_W * 0.6) {
-                start.x = fromPt.x;
-                start.y = fromPt.y + (dy >= 0 ? NODE_H / 2 : -NODE_H / 2);
-                end.x = toPt.x;
-                end.y = toPt.y + (dy >= 0 ? -NODE_H / 2 : NODE_H / 2);
+              if (verticalFlow) {
+                const goingDown = dy >= 0;
+                start = {
+                  x: fromPt.x,
+                  y: fromPt.y + (goingDown ? nodeH / 2 : -nodeH / 2),
+                };
+                end = {
+                  x: toPt.x,
+                  y: toPt.y + (goingDown ? -nodeH / 2 : nodeH / 2),
+                };
+                const ctrlY = Math.max(70, Math.abs(end.y - start.y) * 0.45);
+                c1 = { x: start.x, y: start.y + (goingDown ? ctrlY : -ctrlY) };
+                c2 = { x: end.x, y: end.y + (goingDown ? -ctrlY : ctrlY) };
+              } else {
+                const goingRight = dx >= 0;
+                start = {
+                  x: fromPt.x + (goingRight ? nodeW / 2 : -nodeW / 2),
+                  y: fromPt.y,
+                };
+                end = {
+                  x: toPt.x + (goingRight ? -nodeW / 2 : nodeW / 2),
+                  y: toPt.y,
+                };
+                const ctrlX = Math.max(80, Math.abs(end.x - start.x) * 0.45);
+                c1 = { x: start.x + (goingRight ? ctrlX : -ctrlX), y: start.y };
+                c2 = { x: end.x + (goingRight ? -ctrlX : ctrlX), y: end.y };
               }
-
-              const ctrlOffset = Math.max(80, Math.abs(end.x - start.x) * 0.45);
-              const c1: Point = {
-                x: start.x + (goingRight ? ctrlOffset : -ctrlOffset),
-                y: start.y,
-              };
-              const c2: Point = {
-                x: end.x + (goingRight ? -ctrlOffset : ctrlOffset),
-                y: end.y,
-              };
 
               const d = `M ${start.x} ${start.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${end.x} ${end.y}`;
               const evolved = evolvePath(edgeDrawProgress, d);
 
-              // Traveling directional light pulse
-              const pulseT = ((frame * 0.018 + idx * 0.35) % 1 + 1) % 1;
-              const pulsePt = cubicBezierPoint(start, c1, c2, end, pulseT);
+              // Glowing particle streak (head + 3 trailing particles)
+              const pulseT = ((frame * 0.022 + idx * 0.35) % 1 + 1) % 1;
+              const streakOffsets = [0, -0.04, -0.08, -0.12];
               const midPt = cubicBezierPoint(start, c1, c2, end, 0.5);
 
-              const labelOpacity = interpolate(edgeDrawProgress, [0.5, 1], [0, 1], {
+              // Directional impact pulse at target node when particle arrives
+              const impactPhase = pulseT > 0.88 ? (pulseT - 0.88) / 0.12 : 0;
+
+              const labelOpacity = interpolate(edgeDrawProgress, [0.45, 1], [0, 1], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",
               });
 
-              const pillW = Math.max(120, edge.flow_label.length * 11 + 28);
+              const pillW = Math.max(128, edge.flow_label.length * 11 + 32);
 
               return (
                 <g key={`edge-${idx}`}>
-                  {/* Subtle base track */}
+                  {/* Neon pipeline outer glow */}
                   <path
                     d={d}
                     fill="none"
-                    stroke={hexToRgba(color, 0.16)}
-                    strokeWidth={3}
+                    stroke={hexToRgba(color, 0.2)}
+                    strokeWidth={10}
+                    strokeLinecap="round"
                   />
-                  {/* Animated main stroke */}
+                  {/* Main neon stroke */}
                   <path
                     d={d}
                     fill="none"
@@ -223,17 +243,37 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
                     strokeDasharray={evolved.strokeDasharray}
                     strokeDashoffset={evolved.strokeDashoffset}
                   />
-                  {/* Traveling pulse */}
-                  {edgeDrawProgress > 0.35 && (
+                  {/* Particle streak */}
+                  {edgeDrawProgress > 0.3 &&
+                    streakOffsets.map((off, sIdx) => {
+                      const t = (pulseT + off + 1) % 1;
+                      const pt = cubicBezierPoint(start, c1, c2, end, t);
+                      const r = 7 - sIdx * 1.4;
+                      const op = 1 - sIdx * 0.24;
+                      return (
+                        <circle
+                          key={`p-${sIdx}`}
+                          cx={pt.x}
+                          cy={pt.y}
+                          r={r}
+                          fill={sIdx === 0 ? "#FFFFFF" : color}
+                          opacity={op}
+                          filter="url(#pulse-glow)"
+                        />
+                      );
+                    })}
+                  {/* Directional impact pulse */}
+                  {impactPhase > 0 && (
                     <circle
-                      cx={pulsePt.x}
-                      cy={pulsePt.y}
-                      r={7}
-                      fill={color}
-                      filter="url(#pulse-glow)"
+                      cx={end.x}
+                      cy={end.y}
+                      r={10 + impactPhase * 22}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={2.5}
+                      opacity={1 - impactPhase}
                     />
                   )}
-                  {/* Flow label pill */}
                   <g
                     transform={`translate(${midPt.x}, ${midPt.y})`}
                     opacity={labelOpacity}
@@ -245,7 +285,7 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
                       height={36}
                       rx={18}
                       fill={COLORS.cardSurfaceElevated}
-                      stroke={hexToRgba(color, 0.55)}
+                      stroke={hexToRgba(color, 0.65)}
                       strokeWidth={1.5}
                     />
                     <text
@@ -265,7 +305,6 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
             })}
           </svg>
 
-          {/* Entity Node Cards */}
           {scene.nodes.map((node, idx) => {
             const pos = nodePositions.get(node.id);
             if (!pos) return null;
@@ -273,21 +312,26 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
             const pop = spring({
               fps,
               frame: Math.max(0, frame - idx * 6),
-              config: { damping: 16, stiffness: 130, mass: 0.8 },
+              config: { damping: 15, stiffness: 140, mass: 0.78 },
             });
+
+            const incomingEdge = scene.edges.find((e) => e.to === node.id);
+            const isNegTarget = incomingEdge?.is_negative ?? false;
+            const nodeAccent = isNegTarget ? COLORS.crimson : COLORS.cyan;
 
             return (
               <div
                 key={node.id}
                 style={{
                   ...CARD_STYLE,
-                  backgroundColor: COLORS.cardSurfaceElevated,
+                  backgroundColor: "rgba(22, 29, 45, 0.94)",
+                  borderColor: hexToRgba(nodeAccent, 0.32),
                   position: "absolute",
-                  left: pos.x - NODE_W / 2,
-                  top: pos.y - NODE_H / 2,
-                  width: NODE_W,
-                  height: NODE_H,
-                  padding: "22px 24px",
+                  left: pos.x - nodeW / 2,
+                  top: pos.y - nodeH / 2,
+                  width: nodeW,
+                  height: nodeH,
+                  padding: "18px 22px",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
@@ -297,21 +341,40 @@ export const EntityFlowScene: React.FC<EntityFlowSceneProps> = ({ scene }) => {
               >
                 <div
                   style={{
-                    fontFamily: FONTS.sans,
-                    fontWeight: 700,
-                    fontSize: 24,
-                    color: COLORS.textPrimary,
-                    lineHeight: 1.2,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
                   }}
                 >
-                  {node.label}
+                  <div
+                    style={{
+                      fontFamily: FONTS.sans,
+                      fontWeight: 700,
+                      fontSize: 22,
+                      color: COLORS.textPrimary,
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {node.label}
+                  </div>
+                  <span
+                    style={{
+                      width: 9,
+                      height: 9,
+                      borderRadius: "50%",
+                      backgroundColor: nodeAccent,
+                      boxShadow: `0 0 10px ${nodeAccent}`,
+                      flexShrink: 0,
+                    }}
+                  />
                 </div>
                 <div
                   style={{
                     fontFamily: FONTS.mono,
                     fontWeight: 700,
-                    fontSize: 30,
-                    color: COLORS.cyan,
+                    fontSize: 28,
+                    color: nodeAccent,
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >

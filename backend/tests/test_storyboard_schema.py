@@ -14,7 +14,10 @@ def _sample_storyboard_payload() -> dict:
         "title": "Why Reverse Repo Just Hit Zero",
         "description": "A dark-mode macro breakdown of Fed RRP depletion and Treasury issuance.",
         "tags": ["macro", "fed", "liquidity", "treasuries"],
-        "total_duration_frames": 1800,
+        "genre": "macro_finance",
+        "hook_badge": "FED LIQUIDITY SHOCK",
+        "loop_bridge_text": "Which is why...",
+        "total_duration_frames": 2400,
         "audio_path": "/assets/audio/narration.wav",
         "bgm_path": "/assets/audio/dark_pulse_bgm.mp3",
         "word_timestamps": [
@@ -122,6 +125,36 @@ def _sample_storyboard_payload() -> dict:
                     },
                 ],
             },
+            {
+                "scene_id": "scene_06",
+                "scene_type": "racing_bars",
+                "start_frame": 1800,
+                "duration_frames": 300,
+                "narration_segment": "NVIDIA overtook rivals in AI capex share.",
+                "sfx_cue": "whoosh",
+                "title": "AI Capex Race",
+                "subtitle": "Market Cap ($T)",
+                "unit": "T",
+                "accent_color": "#00F5D4",
+                "items": [
+                    {"ticker": "MSFT", "label": "Microsoft", "start_value": 3.1, "end_value": 3.4},
+                    {"ticker": "NVDA", "label": "NVIDIA", "start_value": 2.2, "end_value": 4.1, "color": "#00F5D4"},
+                ],
+            },
+            {
+                "scene_id": "scene_07",
+                "scene_type": "event_timeline",
+                "start_frame": 2100,
+                "duration_frames": 300,
+                "narration_segment": "Every shock hit the curve in sequence.",
+                "sfx_cue": "bass_drop",
+                "title": "Rate Shock Sequence",
+                "accent_color": "#FF4D6D",
+                "events": [
+                    {"date": "MAR 2024", "headline": "Deepest inversion", "impact_label": "-107 bps", "is_negative": True},
+                    {"date": "SEP 2024", "headline": "Fed pivot", "impact_label": "Pivot", "is_negative": False},
+                ],
+            },
         ],
     }
 
@@ -131,7 +164,7 @@ def test_storyboard_json_and_dict_roundtrip() -> None:
     model = VideoStoryboard.model_validate(payload)
 
     assert model.fps == 60
-    assert len(model.scenes) == 5
+    assert len(model.scenes) == 7
 
     # JSON roundtrip using aliases ("from" on EntityFlowEdge)
     raw_json = model.model_dump_json(by_alias=True)

@@ -9,13 +9,21 @@ import {
   useVideoConfig,
 } from "remotion";
 import type { Scene, VideoStoryboard, WordTimestamp } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import { COLORS, hexToRgba } from "../theme";
 import { DarkCanvasBackground } from "../components/DarkCanvasBackground";
+import {
+  AudioSpectrumBar,
+  CinemaCamera,
+  TopHookBanner,
+} from "../components/CinemaRig";
+import { KineticCaptions } from "../components/KineticCaptions";
 import { StatHeroScene } from "../scenes/StatHeroScene";
 import { LineChartScene } from "../scenes/LineChartScene";
 import { HeadlineCalloutScene } from "../scenes/HeadlineCalloutScene";
 import { EntityFlowScene } from "../scenes/EntityFlowScene";
 import { SplitComparisonScene } from "../scenes/SplitComparisonScene";
+import { RacingBarsScene } from "../scenes/RacingBarsScene";
+import { EventTimelineScene } from "../scenes/EventTimelineScene";
 
 function resolveMediaSrc(path: string): string {
   if (
@@ -27,6 +35,22 @@ function resolveMediaSrc(path: string): string {
   }
   const clean = path.startsWith("/") ? path.slice(1) : path;
   return staticFile(clean);
+}
+
+function getSceneAccent(scene: Scene | undefined): string {
+  if (!scene) return COLORS.cyan;
+  switch (scene.scene_type) {
+    case "stat_hero":
+    case "line_chart":
+    case "racing_bars":
+    case "event_timeline":
+      return scene.accent_color;
+    case "headline_callout":
+    case "split_comparison":
+      return COLORS.gold;
+    case "entity_flow":
+      return COLORS.cyan;
+  }
 }
 
 const SceneRenderer: React.FC<{
@@ -44,95 +68,34 @@ const SceneRenderer: React.FC<{
       return <EntityFlowScene scene={scene} />;
     case "split_comparison":
       return <SplitComparisonScene scene={scene} />;
+    case "racing_bars":
+      return <RacingBarsScene scene={scene} />;
+    case "event_timeline":
+      return <EventTimelineScene scene={scene} wordTimestamps={wordTimestamps} />;
   }
-};
-
-const KineticCaptions: React.FC<{ wordTimestamps: WordTimestamp[] }> = ({
-  wordTimestamps,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const currentMs = (frame / fps) * 1000;
-
-  const chunks = useMemo(() => {
-    const out: WordTimestamp[][] = [];
-    for (let i = 0; i < wordTimestamps.length; i += 3) {
-      out.push(wordTimestamps.slice(i, i + 3));
-    }
-    return out;
-  }, [wordTimestamps]);
-
-  const activeChunk = useMemo(() => {
-    return chunks.find((chunk) => {
-      if (chunk.length === 0) return false;
-      const start = chunk[0].start_ms;
-      const end = chunk[chunk.length - 1].end_ms + 180;
-      return currentMs >= start && currentMs <= end;
-    });
-  }, [chunks, currentMs]);
-
-  if (!activeChunk || activeChunk.length === 0) {
-    return null;
-  }
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        bottom: 54,
-        left: 0,
-        right: 0,
-        display: "flex",
-        justifyContent: "center",
-        pointerEvents: "none",
-      }}
-    >
-      <div
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 14,
-          padding: "12px 28px",
-          borderRadius: 999,
-          backgroundColor: "rgba(17, 22, 34, 0.88)",
-          border: `1px solid ${COLORS.cardBorder}`,
-          boxShadow: "0 12px 32px rgba(0, 0, 0, 0.5)",
-        }}
-      >
-        {activeChunk.map((wt, idx) => {
-          const isActive = currentMs >= wt.start_ms && currentMs <= wt.end_ms + 40;
-          return (
-            <span
-              key={`${wt.start_ms}-${idx}`}
-              style={{
-                fontFamily: FONTS.sans,
-                fontWeight: 800,
-                fontSize: 30,
-                letterSpacing: "-0.01em",
-                color: isActive ? COLORS.cyan : COLORS.textPrimary,
-                textShadow: isActive
-                  ? `0 0 18px ${hexToRgba(COLORS.cyan, 0.55)}`
-                  : "none",
-              }}
-            >
-              {wt.word}
-            </span>
-          );
-        })}
-      </div>
-    </div>
-  );
 };
 
 export const ExplainerVideo: React.FC<VideoStoryboard> = ({
   total_duration_frames,
+  hook_badge,
   audio_path,
   bgm_path,
   word_timestamps,
   scenes,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const isPortrait = height > width;
+
+  const activeScene = useMemo(
+    () =>
+      scenes.find(
+        (s) => frame >= s.start_frame && frame < s.start_frame + s.duration_frames
+      ) ?? scenes[0],
+    [scenes, frame]
+  );
+
+  const activeAccent = getSceneAccent(activeScene);
 
   const progressPct = Math.min(
     100,
@@ -144,9 +107,9 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
   );
 
   return (
-    <AbsoluteFill style={{ backgroundColor: COLORS.bgObsidian }}>
-      {/* Ambient dark obsidian grid + film grain */}
-      <DarkCanvasBackground />
+    <AbsoluteFill style={{ backgroundColor: "#07090E" }}>
+      {/* Multi-layered parallax cyber-grid & bokeh backdrop */}
+      <DarkCanvasBackground accentColor={activeAccent} />
 
       {/* Background music loop */}
       <Loop durationInFrames={fps * 10}>
@@ -158,14 +121,19 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
         <Audio src={resolveMediaSrc(audio_path)} volume={1} />
       )}
 
-      {/* Scene sequence & per-scene SFX cues */}
+      {/* Top Hook Banner (first 3 seconds) */}
+      <TopHookBanner hookBadge={hook_badge} accentColor={activeAccent} />
+
+      {/* Scene sequence wrapped in CinemaCamera rig + per-scene SFX */}
       {scenes.map((scene) => (
         <React.Fragment key={scene.scene_id}>
           <Sequence
             from={scene.start_frame}
             durationInFrames={scene.duration_frames}
           >
-            <SceneRenderer scene={scene} wordTimestamps={word_timestamps} />
+            <CinemaCamera durationFrames={scene.duration_frames}>
+              <SceneRenderer scene={scene} wordTimestamps={word_timestamps} />
+            </CinemaCamera>
           </Sequence>
 
           {scene.sfx_cue !== "none" && (
@@ -182,16 +150,22 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
         </React.Fragment>
       ))}
 
-      {/* Kinetic burned-in keyword captions */}
+      {/* Live audio-reactive spectrum bar */}
+      <AudioSpectrumBar
+        wordTimestamps={word_timestamps}
+        accentColor={activeAccent}
+      />
+
+      {/* Pop-in kinetic captions */}
       <KineticCaptions wordTimestamps={word_timestamps} />
 
-      {/* Sleek bottom-third progress bar */}
+      {/* Sleek progress bar */}
       <div
         style={{
           position: "absolute",
-          bottom: 24,
-          left: 110,
-          right: 110,
+          bottom: isPortrait ? 100 : 22,
+          left: isPortrait ? 56 : 110,
+          right: isPortrait ? 56 : 110,
           height: 5,
           borderRadius: 999,
           backgroundColor: "rgba(255, 255, 255, 0.08)",

@@ -6,7 +6,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { evolvePath } from "@remotion/paths";
+import { evolvePath, getPointAtLength, getLength } from "@remotion/paths";
 import type { LineChartScene as LineChartSceneType } from "../types/storyboard";
 import { CARD_STYLE, COLORS, FONTS, hexToRgba } from "../theme";
 
@@ -14,131 +14,191 @@ interface LineChartSceneProps {
   scene: LineChartSceneType;
 }
 
-const CHART_WIDTH = 1480;
-const CHART_HEIGHT = 560;
-const PAD = { top: 64, right: 90, bottom: 72, left: 105 };
-
 export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const isPortrait = height > width;
 
-  const drawDuration = Math.max(30, Math.round(scene.duration_frames * 0.48));
-  const drawProgress = interpolate(frame, [8, 8 + drawDuration], [0, 1], {
+  const chartW = isPortrait ? 900 : 1480;
+  const chartH = isPortrait ? 760 : 560;
+  const pad = isPortrait
+    ? { top: 72, right: 56, bottom: 72, left: 96 }
+    : { top: 64, right: 90, bottom: 72, left: 105 };
+
+  const drawDuration = Math.max(30, Math.round(scene.duration_frames * 0.55));
+  const drawProgress = interpolate(frame, [6, 6 + drawDuration], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const { coords, linePath, areaPath, yTicks, minVal, maxVal } = useMemo(() => {
-    const pts = scene.data_points;
-    const values = pts.map((p) => p.value);
-    const rawMin = Math.min(...values);
-    const rawMax = Math.max(...values);
-    const span = rawMax - rawMin || 1;
-    const minV = rawMin - span * 0.14;
-    const maxV = rawMax + span * 0.18;
+  const { coords, linePath, areaPath, yTicks, minVal, maxVal, thresholdY } =
+    useMemo(() => {
+      const pts = scene.data_points;
+      const values = pts.map((p) => p.value);
+      if (
+        scene.threshold_value !== null &&
+        scene.threshold_value !== undefined
+      ) {
+        values.push(scene.threshold_value);
+      }
+      const rawMin = Math.min(...values);
+      const rawMax = Math.max(...values);
+      const span = rawMax - rawMin || 1;
+      const minV = rawMin - span * 0.14;
+      const maxV = rawMax + span * 0.18;
 
-    const plotW = CHART_WIDTH - PAD.left - PAD.right;
-    const plotH = CHART_HEIGHT - PAD.top - PAD.bottom;
+      const plotW = chartW - pad.left - pad.right;
+      const plotH = chartH - pad.top - pad.bottom;
 
-    const mapped = pts.map((pt, i) => {
-      const x =
-        pts.length === 1
-          ? PAD.left + plotW / 2
-          : PAD.left + (i / (pts.length - 1)) * plotW;
-      const y = PAD.top + ((maxV - pt.value) / (maxV - minV)) * plotH;
-      return { x, y, ...pt, index: i };
-    });
+      const mapped = pts.map((pt, i) => {
+        const x =
+          pts.length === 1
+            ? pad.left + plotW / 2
+            : pad.left + (i / (pts.length - 1)) * plotW;
+        const y = pad.top + ((maxV - pt.value) / (maxV - minV)) * plotH;
+        return { x, y, ...pt, index: i };
+      });
 
-    const dLine = mapped
-      .map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
-      .join(" ");
+      const dLine = mapped
+        .map(
+          (p, idx) =>
+            `${idx === 0 ? "M" : "L"} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`
+        )
+        .join(" ");
 
-    const baselineY = PAD.top + plotH;
-    const dArea =
-      mapped.length > 0
-        ? `${dLine} L ${mapped[mapped.length - 1].x.toFixed(2)} ${baselineY} L ${mapped[0].x.toFixed(2)} ${baselineY} Z`
-        : "";
+      const baselineY = pad.top + plotH;
+      const dArea =
+        mapped.length > 0
+          ? `${dLine} L ${mapped[mapped.length - 1].x.toFixed(2)} ${baselineY} L ${mapped[0].x.toFixed(2)} ${baselineY} Z`
+          : "";
 
-    const ticks = Array.from({ length: 5 }, (_, idx) => {
-      const ratio = idx / 4;
-      const val = maxV - ratio * (maxV - minV);
-      const y = PAD.top + ratio * plotH;
-      return { val, y };
-    });
+      const ticks = Array.from({ length: 5 }, (_, idx) => {
+        const ratio = idx / 4;
+        const val = maxV - ratio * (maxV - minV);
+        const y = pad.top + ratio * plotH;
+        return { val, y };
+      });
 
-    return {
-      coords: mapped,
-      linePath: dLine,
-      areaPath: dArea,
-      yTicks: ticks,
-      minVal: minV,
-      maxVal: maxV,
-    };
-  }, [scene.data_points]);
+      const threshY =
+        scene.threshold_value !== null && scene.threshold_value !== undefined
+          ? pad.top + ((maxV - scene.threshold_value) / (maxV - minV)) * plotH
+          : null;
+
+      return {
+        coords: mapped,
+        linePath: dLine,
+        areaPath: dArea,
+        yTicks: ticks,
+        minVal: minV,
+        maxVal: maxV,
+        thresholdY: threshY,
+      };
+    }, [
+      scene.data_points,
+      scene.threshold_value,
+      chartW,
+      chartH,
+      pad.left,
+      pad.right,
+      pad.top,
+      pad.bottom,
+    ]);
 
   const evolved = useMemo(
-    () => (linePath ? evolvePath(drawProgress, linePath) : { strokeDasharray: "0", strokeDashoffset: 0 }),
+    () =>
+      linePath
+        ? evolvePath(drawProgress, linePath)
+        : { strokeDasharray: "0", strokeDashoffset: 0 },
     [drawProgress, linePath]
   );
 
-  // Virtual 2D camera zoom onto camera_zoom_target_index mid-scene
+  // Leading-edge coordinates for dynamic camera tracking
+  const leadPoint = useMemo(() => {
+    const fallback = coords[0] ?? { x: chartW / 2, y: chartH / 2 };
+    if (!linePath || coords.length <= 1) {
+      return fallback;
+    }
+    const totalLen = getLength(linePath);
+    const currentLen = Math.max(0, Math.min(totalLen, totalLen * drawProgress));
+    return getPointAtLength(linePath, currentLen) ?? fallback;
+  }, [linePath, coords, drawProgress, chartW, chartH]);
+
   const zoomTarget =
     scene.camera_zoom_target_index !== null &&
     scene.camera_zoom_target_index !== undefined
       ? coords[scene.camera_zoom_target_index]
-      : null;
+      : coords[scene.highlight_index];
 
-  const zoomStartFrame = Math.round(scene.duration_frames * 0.45);
-  const zoomProgress = zoomTarget
-    ? spring({
-        fps,
-        frame: Math.max(0, frame - zoomStartFrame),
-        config: { damping: 20, stiffness: 65, mass: 1.1 },
-      })
-    : 0;
-
-  const cameraScale = interpolate(zoomProgress, [0, 1], [1, 1.28], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
+  const settleStartFrame = Math.round(scene.duration_frames * 0.55);
+  const settleProgress = spring({
+    fps,
+    frame: Math.max(0, frame - settleStartFrame),
+    config: { damping: 18, stiffness: 70, mass: 1.0 },
   });
 
-  const targetDx = zoomTarget ? zoomTarget.x - CHART_WIDTH / 2 : 0;
-  const targetDy = zoomTarget ? zoomTarget.y - CHART_HEIGHT / 2 : 0;
-  const cameraTx = interpolate(zoomProgress, [0, 1], [0, -targetDx * 0.38], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const cameraTy = interpolate(zoomProgress, [0, 1], [0, -targetDy * 0.38], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  // Track leading edge during draw, then pan-and-zoom onto zoomTarget
+  const trackX = interpolate(
+    settleProgress,
+    [0, 1],
+    [leadPoint.x, zoomTarget ? zoomTarget.x : leadPoint.x]
+  );
+  const trackY = interpolate(
+    settleProgress,
+    [0, 1],
+    [leadPoint.y, zoomTarget ? zoomTarget.y : leadPoint.y]
+  );
+
+  const cameraScale = interpolate(
+    settleProgress,
+    [0, 1],
+    [1.06, isPortrait ? 1.2 : 1.28],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
+  );
+
+  const cameraTx = -(trackX - chartW / 2) * 0.34;
+  const cameraTy = -(trackY - chartH / 2) * 0.34;
 
   const revealWidth =
     coords.length > 1
-      ? PAD.left + drawProgress * (CHART_WIDTH - PAD.left - PAD.right)
-      : CHART_WIDTH;
+      ? pad.left + drawProgress * (chartW - pad.left - pad.right)
+      : chartW;
 
-  const headerOpacity = interpolate(frame, [0, 15], [0, 1], {
+  const headerOpacity = interpolate(frame, [0, 14], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+
+  const xLabelStride =
+    coords.length > 6 ? Math.ceil(coords.length / (isPortrait ? 4 : 6)) : 1;
+
+  // Radar ping animation at highlight_index
+  const radarCycle = (frame % 42) / 42;
+  const radarRadius = 10 + radarCycle * 32;
+  const radarOpacity = (1 - radarCycle) * 0.75;
 
   return (
     <AbsoluteFill
       style={{
-        padding: "68px 110px 130px",
+        paddingTop: isPortrait ? 140 : 68,
+        paddingBottom: isPortrait ? 240 : 130,
+        paddingLeft: isPortrait ? 48 : 110,
+        paddingRight: isPortrait ? 48 : 110,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
       }}
     >
-      {/* Header */}
       <div style={{ opacity: headerOpacity }}>
         <div
           style={{
             display: "flex",
-            alignItems: "center",
+            alignItems: isPortrait ? "flex-start" : "center",
             justifyContent: "space-between",
+            flexDirection: isPortrait ? "column" : "row",
+            gap: isPortrait ? 14 : 0,
           }}
         >
           <div>
@@ -146,7 +206,7 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
               style={{
                 fontFamily: FONTS.sans,
                 fontWeight: 800,
-                fontSize: 48,
+                fontSize: isPortrait ? 42 : 48,
                 color: COLORS.textPrimary,
                 margin: 0,
                 letterSpacing: "-0.02em",
@@ -158,7 +218,7 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
               style={{
                 fontFamily: FONTS.sans,
                 fontWeight: 500,
-                fontSize: 24,
+                fontSize: isPortrait ? 22 : 24,
                 color: COLORS.textSecondary,
                 margin: "8px 0 0",
               }}
@@ -171,11 +231,11 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
             style={{
               padding: "10px 20px",
               borderRadius: 12,
-              backgroundColor: hexToRgba(scene.accent_color, 0.12),
-              border: `1px solid ${hexToRgba(scene.accent_color, 0.35)}`,
+              backgroundColor: hexToRgba(scene.accent_color, 0.14),
+              border: `1px solid ${hexToRgba(scene.accent_color, 0.4)}`,
               fontFamily: FONTS.mono,
               fontWeight: 700,
-              fontSize: 20,
+              fontSize: 18,
               color: scene.accent_color,
             }}
           >
@@ -184,15 +244,16 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
         </div>
       </div>
 
-      {/* Chart Card with Virtual 2D Camera */}
       <div
         style={{
           ...CARD_STYLE,
-          padding: "28px 32px",
+          backgroundColor: "rgba(17, 22, 34, 0.88)",
+          backdropFilter: "blur(14px)",
+          padding: isPortrait ? "24px 20px" : "28px 32px",
           overflow: "hidden",
           position: "relative",
           flex: 1,
-          marginTop: 28,
+          marginTop: 24,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -200,85 +261,138 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
       >
         <div
           style={{
-            width: CHART_WIDTH,
-            height: CHART_HEIGHT,
+            width: chartW,
+            height: chartH,
             transformOrigin: "center center",
             transform: `scale(${cameraScale}) translate(${cameraTx}px, ${cameraTy}px)`,
           }}
         >
           <svg
-            width={CHART_WIDTH}
-            height={CHART_HEIGHT}
-            viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+            width={chartW}
+            height={chartH}
+            viewBox={`0 0 ${chartW} ${chartH}`}
             style={{ overflow: "visible" }}
           >
             <defs>
               <linearGradient id="chart-area-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={scene.accent_color} stopOpacity={0.34} />
+                <stop offset="0%" stopColor={scene.accent_color} stopOpacity={0.38} />
+                <stop offset="65%" stopColor={scene.accent_color} stopOpacity={0.08} />
                 <stop offset="100%" stopColor={scene.accent_color} stopOpacity={0.0} />
               </linearGradient>
               <clipPath id="area-reveal-clip">
-                <rect x={0} y={0} width={revealWidth} height={CHART_HEIGHT} />
+                <rect x={0} y={0} width={revealWidth} height={chartH} />
               </clipPath>
-              <filter id="line-glow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
+              {/* Multi-stop glowing drop-shadow filter */}
+              <filter id="line-glow-multi" x="-25%" y="-25%" width="150%" height="150%">
+                <feDropShadow
+                  dx="0"
+                  dy="0"
+                  stdDeviation="8"
+                  floodColor={scene.accent_color}
+                  floodOpacity="0.8"
+                />
+                <feDropShadow
+                  dx="0"
+                  dy="6"
+                  stdDeviation="14"
+                  floodColor={scene.accent_color}
+                  floodOpacity="0.35"
+                />
               </filter>
             </defs>
 
-            {/* Horizontal grid lines & Y-axis labels */}
             {yTicks.map((tick, idx) => (
               <g key={idx}>
                 <line
-                  x1={PAD.left}
+                  x1={pad.left}
                   y1={tick.y}
-                  x2={CHART_WIDTH - PAD.right}
+                  x2={chartW - pad.right}
                   y2={tick.y}
                   stroke="rgba(255,255,255,0.07)"
                   strokeDasharray="4 6"
                   strokeWidth={1}
                 />
                 <text
-                  x={PAD.left - 18}
+                  x={pad.left - 16}
                   y={tick.y + 6}
                   textAnchor="end"
                   fill={COLORS.textMuted}
                   fontFamily={FONTS.mono}
-                  fontSize={18}
+                  fontSize={17}
                   fontWeight={500}
                 >
                   {Math.abs(maxVal - minVal) >= 10
                     ? Math.round(tick.val)
-                    : tick.val.toFixed(1)}
+                    : tick.val.toFixed(2)}
                   {scene.y_unit}
                 </text>
               </g>
             ))}
 
-            {/* X-axis date labels */}
-            {coords.map((pt) => (
-              <text
-                key={`x-${pt.index}`}
-                x={pt.x}
-                y={CHART_HEIGHT - 22}
-                textAnchor="middle"
-                fill={
-                  pt.index === scene.highlight_index
-                    ? COLORS.textPrimary
-                    : COLORS.textMuted
-                }
-                fontFamily={FONTS.mono}
-                fontSize={18}
-                fontWeight={pt.index === scene.highlight_index ? 700 : 500}
-              >
-                {pt.date}
-              </text>
-            ))}
+            {/* Reference Threshold Line */}
+            {thresholdY !== null && (
+              <g>
+                <line
+                  x1={pad.left}
+                  y1={thresholdY}
+                  x2={chartW - pad.right}
+                  y2={thresholdY}
+                  stroke={COLORS.crimson}
+                  strokeDasharray="8 6"
+                  strokeWidth={2}
+                  strokeOpacity={0.85}
+                />
+                <rect
+                  x={chartW - pad.right - 190}
+                  y={thresholdY - 30}
+                  width={190}
+                  height={26}
+                  rx={6}
+                  fill="rgba(255, 77, 109, 0.16)"
+                  stroke="rgba(255, 77, 109, 0.55)"
+                  strokeWidth={1}
+                />
+                <text
+                  x={chartW - pad.right - 95}
+                  y={thresholdY - 12}
+                  textAnchor="middle"
+                  fill={COLORS.crimson}
+                  fontFamily={FONTS.mono}
+                  fontSize={13}
+                  fontWeight={700}
+                >
+                  {scene.threshold_label || `${scene.threshold_value}${scene.y_unit}`}
+                </text>
+              </g>
+            )}
 
-            {/* Area fill under curve */}
+            {coords.map((pt) => {
+              const showLabel =
+                pt.index === 0 ||
+                pt.index === coords.length - 1 ||
+                pt.index === scene.highlight_index ||
+                pt.index % xLabelStride === 0;
+              if (!showLabel) return null;
+              return (
+                <text
+                  key={`x-${pt.index}`}
+                  x={pt.x}
+                  y={chartH - 22}
+                  textAnchor="middle"
+                  fill={
+                    pt.index === scene.highlight_index
+                      ? COLORS.textPrimary
+                      : COLORS.textMuted
+                  }
+                  fontFamily={FONTS.mono}
+                  fontSize={16}
+                  fontWeight={pt.index === scene.highlight_index ? 700 : 500}
+                >
+                  {pt.date}
+                </text>
+              );
+            })}
+
             {areaPath && (
               <path
                 d={areaPath}
@@ -287,25 +401,35 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
               />
             )}
 
-            {/* Main animated line */}
             {linePath && (
               <path
                 d={linePath}
                 fill="none"
                 stroke={scene.accent_color}
-                strokeWidth={5}
+                strokeWidth={5.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeDasharray={evolved.strokeDasharray}
                 strokeDashoffset={evolved.strokeDashoffset}
-                filter="url(#line-glow)"
+                filter="url(#line-glow-multi)"
               />
             )}
 
-            {/* Data point markers & spring-animated callout badges */}
+            {/* Leading-edge glowing tracer dot */}
+            {drawProgress > 0.02 && drawProgress < 0.99 && (
+              <circle
+                cx={leadPoint.x}
+                cy={leadPoint.y}
+                r={8}
+                fill="#FFFFFF"
+                stroke={scene.accent_color}
+                strokeWidth={4}
+              />
+            )}
+
             {coords.map((pt) => {
               const pointRevealFrame =
-                8 +
+                6 +
                 (coords.length > 1
                   ? (pt.index / (coords.length - 1)) * drawDuration
                   : 0);
@@ -332,6 +456,19 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
 
               return (
                 <g key={`pt-${pt.index}`}>
+                  {/* Pulsing radar ping at highlight_index */}
+                  {isHighlighted && frame >= pointRevealFrame && (
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={radarRadius}
+                      fill="none"
+                      stroke={scene.accent_color}
+                      strokeWidth={2.5}
+                      opacity={radarOpacity}
+                    />
+                  )}
+
                   <circle
                     cx={pt.x}
                     cy={pt.y}
@@ -343,7 +480,7 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
 
                   {(isHighlighted || hasAnnotation) && badgePop > 0.02 && (
                     <g
-                      transform={`translate(${pt.x}, ${pt.y - 24}) scale(${badgePop})`}
+                      transform={`translate(${pt.x}, ${pt.y - 26}) scale(${badgePop})`}
                       opacity={badgePop}
                     >
                       <rect
@@ -360,7 +497,7 @@ export const LineChartScene: React.FC<LineChartSceneProps> = ({ scene }) => {
                         stroke={
                           isHighlighted
                             ? scene.accent_color
-                            : "rgba(255,255,255,0.18)"
+                            : "rgba(255,255,255,0.22)"
                         }
                         strokeWidth={1.5}
                       />

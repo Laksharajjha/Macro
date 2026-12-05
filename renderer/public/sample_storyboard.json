@@ -1,159 +1,986 @@
 {
-  "video_id": "mp-2026-zirp-saas-shakeout",
-  "title": "Why 90% of ZIRP SaaS Startups Failed in 2025-2026",
-  "description": "A data-driven breakdown of how 5% rates crushed zero-interest-rate SaaS unit economics.",
-  "tags": ["saas", "zirp", "macro", "venture-capital", "interest-rates"],
+  "video_id": "amd_signal_9x16_001",
+  "title": "Advanced Micro Devices: Why This Signal Matters Now",
+  "description": "AMD dropped 28.8% from its $633.91 peak before bouncing 5.5% to $451.14. Here is the macro and AI compute signal behind the move.",
+  "tags": [
+    "AMD",
+    "Semiconductors",
+    "AI Stocks",
+    "Market Signal",
+    "Tech Investing"
+  ],
+  "genre": "ai_tech",
+  "hook_badge": "AMD VOLATILITY SHOCK",
+  "loop_bridge_text": "because that is exactly why",
+  "aspect_ratio": "9:16",
   "fps": 60,
-  "total_duration_frames": 1500,
-  "audio_path": "",
+  "total_duration_frames": 3817,
+  "audio_path": "audio/amd_signal_9x16_001.mp3",
   "bgm_path": "/sfx/ambient_bed.wav",
   "word_timestamps": [
-    { "word": "Ninety", "start_ms": 300, "end_ms": 650 },
-    { "word": "percent", "start_ms": 660, "end_ms": 1020 },
-    { "word": "of", "start_ms": 1030, "end_ms": 1180 },
-    { "word": "ZIRP", "start_ms": 1190, "end_ms": 1520 },
-    { "word": "startups", "start_ms": 1530, "end_ms": 2050 },
-    { "word": "vanished", "start_ms": 2060, "end_ms": 2600 },
-    { "word": "SaaS", "start_ms": 5200, "end_ms": 5580 },
-    { "word": "multiples", "start_ms": 5600, "end_ms": 6120 },
-    { "word": "collapsed", "start_ms": 6140, "end_ms": 6720 },
-    { "word": "from", "start_ms": 6740, "end_ms": 6980 },
-    { "word": "twenty-eight", "start_ms": 7000, "end_ms": 7560 },
-    { "word": "to", "start_ms": 7580, "end_ms": 7750 },
-    { "word": "four", "start_ms": 7760, "end_ms": 8150 },
-    { "word": "Enterprise", "start_ms": 10300, "end_ms": 10860 },
-    { "word": "budgets", "start_ms": 10880, "end_ms": 11380 },
-    { "word": "froze", "start_ms": 11400, "end_ms": 11950 },
-    { "word": "overnight", "start_ms": 11970, "end_ms": 12650 },
-    { "word": "Venture", "start_ms": 15250, "end_ms": 15720 },
-    { "word": "capital", "start_ms": 15740, "end_ms": 16220 },
-    { "word": "rotated", "start_ms": 16240, "end_ms": 16780 },
-    { "word": "out", "start_ms": 16800, "end_ms": 17060 },
-    { "word": "into", "start_ms": 17080, "end_ms": 17360 },
-    { "word": "Treasury", "start_ms": 17380, "end_ms": 17900 },
-    { "word": "yields", "start_ms": 17920, "end_ms": 18450 },
-    { "word": "Only", "start_ms": 20300, "end_ms": 20680 },
-    { "word": "profitable", "start_ms": 20700, "end_ms": 21350 },
-    { "word": "operators", "start_ms": 21370, "end_ms": 22040 },
-    { "word": "survived", "start_ms": 22060, "end_ms": 22650 },
-    { "word": "the", "start_ms": 22670, "end_ms": 22860 },
-    { "word": "reset", "start_ms": 22880, "end_ms": 23500 }
+    {
+      "word": "AMD",
+      "start_ms": 0,
+      "end_ms": 760
+    },
+    {
+      "word": "crashed",
+      "start_ms": 760,
+      "end_ms": 1480
+    },
+    {
+      "word": "28",
+      "start_ms": 1480,
+      "end_ms": 2040
+    },
+    {
+      "word": ".8",
+      "start_ms": 2040,
+      "end_ms": 2880
+    },
+    {
+      "word": "%",
+      "start_ms": 2880,
+      "end_ms": 3120
+    },
+    {
+      "word": "from",
+      "start_ms": 3120,
+      "end_ms": 3240
+    },
+    {
+      "word": "its",
+      "start_ms": 3240,
+      "end_ms": 3420
+    },
+    {
+      "word": "peak,",
+      "start_ms": 3420,
+      "end_ms": 3760
+    },
+    {
+      "word": "yet",
+      "start_ms": 4120,
+      "end_ms": 4260
+    },
+    {
+      "word": "jumped",
+      "start_ms": 4260,
+      "end_ms": 4500
+    },
+    {
+      "word": "5",
+      "start_ms": 4500,
+      "end_ms": 4820
+    },
+    {
+      "word": ".5",
+      "start_ms": 4820,
+      "end_ms": 5320
+    },
+    {
+      "word": "%",
+      "start_ms": 5320,
+      "end_ms": 5680
+    },
+    {
+      "word": "in",
+      "start_ms": 5680,
+      "end_ms": 5820
+    },
+    {
+      "word": "24",
+      "start_ms": 5820,
+      "end_ms": 6240
+    },
+    {
+      "word": "hours.",
+      "start_ms": 6240,
+      "end_ms": 6760
+    },
+    {
+      "word": "From",
+      "start_ms": 7120,
+      "end_ms": 7280
+    },
+    {
+      "word": "$95",
+      "start_ms": 7280,
+      "end_ms": 7940
+    },
+    {
+      "word": ".29",
+      "start_ms": 7940,
+      "end_ms": 8920
+    },
+    {
+      "word": "in",
+      "start_ms": 8920,
+      "end_ms": 9700
+    },
+    {
+      "word": "April",
+      "start_ms": 9700,
+      "end_ms": 10080
+    },
+    {
+      "word": "2025,",
+      "start_ms": 10080,
+      "end_ms": 10860
+    },
+    {
+      "word": "AMD",
+      "start_ms": 11860,
+      "end_ms": 12460
+    },
+    {
+      "word": "rallied",
+      "start_ms": 12460,
+      "end_ms": 12800
+    },
+    {
+      "word": "relentlessly",
+      "start_ms": 12800,
+      "end_ms": 13380
+    },
+    {
+      "word": "to",
+      "start_ms": 13380,
+      "end_ms": 13780
+    },
+    {
+      "word": "a",
+      "start_ms": 13780,
+      "end_ms": 14280
+    },
+    {
+      "word": "$633",
+      "start_ms": 14280,
+      "end_ms": 15060
+    },
+    {
+      "word": ".91",
+      "start_ms": 15060,
+      "end_ms": 16580
+    },
+    {
+      "word": "peak.",
+      "start_ms": 16580,
+      "end_ms": 17240
+    },
+    {
+      "word": "Meanwhile,",
+      "start_ms": 17620,
+      "end_ms": 18080
+    },
+    {
+      "word": "AI",
+      "start_ms": 18780,
+      "end_ms": 19060
+    },
+    {
+      "word": "compute",
+      "start_ms": 19060,
+      "end_ms": 19440
+    },
+    {
+      "word": "demand",
+      "start_ms": 19440,
+      "end_ms": 19900
+    },
+    {
+      "word": "is",
+      "start_ms": 19900,
+      "end_ms": 20340
+    },
+    {
+      "word": "accelerating",
+      "start_ms": 20340,
+      "end_ms": 20820
+    },
+    {
+      "word": "as",
+      "start_ms": 20820,
+      "end_ms": 21460
+    },
+    {
+      "word": "models",
+      "start_ms": 21460,
+      "end_ms": 21940
+    },
+    {
+      "word": "uncover",
+      "start_ms": 21940,
+      "end_ms": 22520
+    },
+    {
+      "word": "breakthroughs",
+      "start_ms": 22520,
+      "end_ms": 23180
+    },
+    {
+      "word": "without",
+      "start_ms": 23180,
+      "end_ms": 23540
+    },
+    {
+      "word": "human",
+      "start_ms": 23540,
+      "end_ms": 23860
+    },
+    {
+      "word": "prompts.",
+      "start_ms": 23860,
+      "end_ms": 24300
+    },
+    {
+      "word": "That",
+      "start_ms": 24300,
+      "end_ms": 24960
+    },
+    {
+      "word": "autonomous",
+      "start_ms": 24960,
+      "end_ms": 25560
+    },
+    {
+      "word": "AI",
+      "start_ms": 25560,
+      "end_ms": 26320
+    },
+    {
+      "word": "wave",
+      "start_ms": 26320,
+      "end_ms": 26900
+    },
+    {
+      "word": "fueled",
+      "start_ms": 26900,
+      "end_ms": 27580
+    },
+    {
+      "word": "massive",
+      "start_ms": 27580,
+      "end_ms": 28060
+    },
+    {
+      "word": "chip",
+      "start_ms": 28060,
+      "end_ms": 28320
+    },
+    {
+      "word": "performance,",
+      "start_ms": 28320,
+      "end_ms": 28860
+    },
+    {
+      "word": "pushing",
+      "start_ms": 29420,
+      "end_ms": 29600
+    },
+    {
+      "word": "AMD",
+      "start_ms": 29600,
+      "end_ms": 30120
+    },
+    {
+      "word": "passed",
+      "start_ms": 30120,
+      "end_ms": 30620
+    },
+    {
+      "word": "critical",
+      "start_ms": 30620,
+      "end_ms": 30960
+    },
+    {
+      "word": "valuation",
+      "start_ms": 30960,
+      "end_ms": 31580
+    },
+    {
+      "word": "milestones.",
+      "start_ms": 31580,
+      "end_ms": 32280
+    },
+    {
+      "word": "Four",
+      "start_ms": 33000,
+      "end_ms": 33060
+    },
+    {
+      "word": "decisive",
+      "start_ms": 33060,
+      "end_ms": 33680
+    },
+    {
+      "word": "regime",
+      "start_ms": 33680,
+      "end_ms": 34200
+    },
+    {
+      "word": "shifts",
+      "start_ms": 34200,
+      "end_ms": 34640
+    },
+    {
+      "word": "to",
+      "start_ms": 34640,
+      "end_ms": 34940
+    },
+    {
+      "word": "find",
+      "start_ms": 34940,
+      "end_ms": 35280
+    },
+    {
+      "word": "this",
+      "start_ms": 35280,
+      "end_ms": 35500
+    },
+    {
+      "word": "historic",
+      "start_ms": 35500,
+      "end_ms": 36120
+    },
+    {
+      "word": "semiconductor",
+      "start_ms": 36120,
+      "end_ms": 36820
+    },
+    {
+      "word": "cycle",
+      "start_ms": 36820,
+      "end_ms": 37360
+    },
+    {
+      "word": "over",
+      "start_ms": 37360,
+      "end_ms": 37760
+    },
+    {
+      "word": "24",
+      "start_ms": 37760,
+      "end_ms": 38060
+    },
+    {
+      "word": "months.",
+      "start_ms": 38060,
+      "end_ms": 38720
+    },
+    {
+      "word": "Institutional",
+      "start_ms": 39100,
+      "end_ms": 39660
+    },
+    {
+      "word": "capital",
+      "start_ms": 39660,
+      "end_ms": 40160
+    },
+    {
+      "word": "rotates",
+      "start_ms": 40160,
+      "end_ms": 40800
+    },
+    {
+      "word": "rapidly",
+      "start_ms": 40800,
+      "end_ms": 41320
+    },
+    {
+      "word": "from",
+      "start_ms": 41320,
+      "end_ms": 41760
+    },
+    {
+      "word": "crowded",
+      "start_ms": 41760,
+      "end_ms": 42120
+    },
+    {
+      "word": "highs",
+      "start_ms": 42120,
+      "end_ms": 42660
+    },
+    {
+      "word": "toward",
+      "start_ms": 42660,
+      "end_ms": 43240
+    },
+    {
+      "word": "oversold",
+      "start_ms": 43240,
+      "end_ms": 44020
+    },
+    {
+      "word": "AI",
+      "start_ms": 44020,
+      "end_ms": 44680
+    },
+    {
+      "word": "silicon",
+      "start_ms": 44680,
+      "end_ms": 45000
+    },
+    {
+      "word": "leaders.",
+      "start_ms": 45000,
+      "end_ms": 45560
+    },
+    {
+      "word": "Compare",
+      "start_ms": 46000,
+      "end_ms": 46220
+    },
+    {
+      "word": "the",
+      "start_ms": 46220,
+      "end_ms": 46600
+    },
+    {
+      "word": "90",
+      "start_ms": 46600,
+      "end_ms": 46820
+    },
+    {
+      "word": "-day",
+      "start_ms": 46820,
+      "end_ms": 47180
+    },
+    {
+      "word": "surge",
+      "start_ms": 47180,
+      "end_ms": 47400
+    },
+    {
+      "word": "against",
+      "start_ms": 47400,
+      "end_ms": 47700
+    },
+    {
+      "word": "the",
+      "start_ms": 47700,
+      "end_ms": 48000
+    },
+    {
+      "word": "30",
+      "start_ms": 48000,
+      "end_ms": 48160
+    },
+    {
+      "word": "-day",
+      "start_ms": 48160,
+      "end_ms": 48480
+    },
+    {
+      "word": "drawdown",
+      "start_ms": 48480,
+      "end_ms": 49100
+    },
+    {
+      "word": "to",
+      "start_ms": 49100,
+      "end_ms": 49500
+    },
+    {
+      "word": "spot",
+      "start_ms": 49500,
+      "end_ms": 49800
+    },
+    {
+      "word": "the",
+      "start_ms": 49800,
+      "end_ms": 50040
+    },
+    {
+      "word": "structural",
+      "start_ms": 50040,
+      "end_ms": 50420
+    },
+    {
+      "word": "setup.",
+      "start_ms": 50420,
+      "end_ms": 50920
+    },
+    {
+      "word": "Now",
+      "start_ms": 50920,
+      "end_ms": 51520
+    },
+    {
+      "word": "price",
+      "start_ms": 51520,
+      "end_ms": 51800
+    },
+    {
+      "word": "sits",
+      "start_ms": 51800,
+      "end_ms": 51960
+    },
+    {
+      "word": "at",
+      "start_ms": 51960,
+      "end_ms": 52560
+    },
+    {
+      "word": "$451",
+      "start_ms": 52560,
+      "end_ms": 53060
+    },
+    {
+      "word": ".14,",
+      "start_ms": 53060,
+      "end_ms": 54220
+    },
+    {
+      "word": "testing",
+      "start_ms": 54820,
+      "end_ms": 55220
+    },
+    {
+      "word": "weather",
+      "start_ms": 55220,
+      "end_ms": 55500
+    },
+    {
+      "word": "buyers",
+      "start_ms": 55500,
+      "end_ms": 55820
+    },
+    {
+      "word": "defend",
+      "start_ms": 55820,
+      "end_ms": 56340
+    },
+    {
+      "word": "this",
+      "start_ms": 56340,
+      "end_ms": 56900
+    },
+    {
+      "word": "28",
+      "start_ms": 56900,
+      "end_ms": 57140
+    },
+    {
+      "word": "%",
+      "start_ms": 57140,
+      "end_ms": 57540
+    },
+    {
+      "word": "reset.",
+      "start_ms": 57540,
+      "end_ms": 57980
+    },
+    {
+      "word": "Watch",
+      "start_ms": 57980,
+      "end_ms": 58640
+    },
+    {
+      "word": "the",
+      "start_ms": 58640,
+      "end_ms": 59440
+    },
+    {
+      "word": "$451",
+      "start_ms": 59440,
+      "end_ms": 59860
+    },
+    {
+      "word": "support",
+      "start_ms": 59860,
+      "end_ms": 60600
+    },
+    {
+      "word": "level",
+      "start_ms": 60600,
+      "end_ms": 60920
+    },
+    {
+      "word": "closely",
+      "start_ms": 60920,
+      "end_ms": 61320
+    },
+    {
+      "word": "because",
+      "start_ms": 61320,
+      "end_ms": 61720
+    },
+    {
+      "word": "that",
+      "start_ms": 61720,
+      "end_ms": 61920
+    },
+    {
+      "word": "is",
+      "start_ms": 61920,
+      "end_ms": 62180
+    },
+    {
+      "word": "exactly",
+      "start_ms": 62180,
+      "end_ms": 62560
+    },
+    {
+      "word": "why.",
+      "start_ms": 62560,
+      "end_ms": 63260
+    }
   ],
   "scenes": [
     {
-      "scene_id": "scene_01_hero",
-      "scene_type": "stat_hero",
+      "scene_id": "scene_1",
       "start_frame": 0,
-      "duration_frames": 300,
-      "narration_segment": "Ninety percent of ZIRP-era SaaS startups vanished by 2026.",
+      "duration_frames": 427,
+      "narration_segment": "AMD crashed 28.8 percent from its peak, yet jumped 5.5 percent in 24 hours.",
       "sfx_cue": "bass_drop",
-      "headline": "ZIRP SaaS Startup Failure Rate",
-      "sublabel": "2021–2022 cohort unable to raise Series B or reach breakeven",
-      "target_value": 90,
-      "prefix": "",
+      "scene_type": "stat_hero",
+      "headline": "30-DAY DRAWDOWN",
+      "sublabel": "From $633.91 Peak Despite +5.5% Bounce",
+      "target_value": 28.8,
+      "prefix": "-",
       "suffix": "%",
       "accent_color": "#FF4D6D",
-      "trigger_word": "Ninety"
+      "trigger_word": "crashed"
     },
     {
-      "scene_id": "scene_02_chart",
-      "scene_type": "line_chart",
-      "start_frame": 300,
-      "duration_frames": 300,
-      "narration_segment": "SaaS EV/Revenue multiples collapsed from 28x down to 4.2x.",
+      "scene_id": "scene_2",
+      "start_frame": 427,
+      "duration_frames": 630,
+      "narration_segment": "From $95.29 in April 2025, AMD rallied relentlessly to a $633.91 peak.",
       "sfx_cue": "whoosh",
-      "title": "Median SaaS EV / Revenue Multiple",
-      "subtitle": "Public & late-stage private benchmark compression (2021–2026)",
-      "y_unit": "x",
+      "scene_type": "line_chart",
+      "title": "AMD Historic Surge",
+      "subtitle": "2024-2026 Verified Price Trajectory",
+      "y_unit": "$",
       "data_points": [
-        { "date": "2021", "value": 24.5 },
-        { "date": "2022", "value": 28.0, "annotation": "ZIRP Peak" },
-        { "date": "2023", "value": 11.4 },
-        { "date": "2024", "value": 7.8 },
-        { "date": "2025", "value": 5.3 },
-        { "date": "2026", "value": 4.2, "annotation": "New Floor" }
+        {
+          "date": "2024-12-05",
+          "value": 141.36,
+          "annotation": null
+        },
+        {
+          "date": "2025-02-18",
+          "value": 114.28,
+          "annotation": null
+        },
+        {
+          "date": "2025-04-15",
+          "value": 95.29,
+          "annotation": "Period Low"
+        },
+        {
+          "date": "2025-06-25",
+          "value": 143.4,
+          "annotation": null
+        },
+        {
+          "date": "2025-09-03",
+          "value": 162.13,
+          "annotation": null
+        },
+        {
+          "date": "2025-11-10",
+          "value": 243.98,
+          "annotation": null
+        },
+        {
+          "date": "2026-01-08",
+          "value": 204.68,
+          "annotation": null
+        },
+        {
+          "date": "2026-03-19",
+          "value": 205.27,
+          "annotation": null
+        },
+        {
+          "date": "2026-05-28",
+          "value": 518.09,
+          "annotation": null
+        },
+        {
+          "date": "2026-08-06",
+          "value": 489.28,
+          "annotation": null
+        },
+        {
+          "date": "2026-10-02",
+          "value": 633.91,
+          "annotation": "Period Peak"
+        },
+        {
+          "date": "2026-12-04",
+          "value": 451.14,
+          "annotation": null
+        }
       ],
-      "highlight_index": 1,
-      "camera_zoom_target_index": 5,
+      "highlight_index": 10,
+      "camera_zoom_target_index": 10,
+      "threshold_value": 95.29,
+      "threshold_label": "April 2025 Low",
       "accent_color": "#00F5D4"
     },
     {
-      "scene_id": "scene_03_headline",
-      "scene_type": "headline_callout",
-      "start_frame": 600,
-      "duration_frames": 300,
-      "narration_segment": "Enterprise software budgets froze overnight as CFOs audited seat sprawl.",
+      "scene_id": "scene_3",
+      "start_frame": 1057,
+      "duration_frames": 401,
+      "narration_segment": "Meanwhile, AI compute demand is accelerating as models uncover breakthroughs without human prompts.",
       "sfx_cue": "tick",
-      "source_name": "The Information",
-      "date_label": "FEB 2026",
-      "headline_text": "Enterprise CFOs slash redundant SaaS contracts as AI seat consolidation accelerates",
-      "highlight_phrase": "slash redundant SaaS contracts",
-      "url_domain": "theinformation.com"
+      "scene_type": "headline_callout",
+      "source_name": "Hacker News",
+      "date_label": "322 PTS LIVE",
+      "headline_text": "My OpenAI Dot made a discovery without me asking",
+      "highlight_phrase": "discovery without me asking",
+      "url_domain": "news.ycombinator.com"
     },
     {
-      "scene_id": "scene_04_flow",
-      "scene_type": "entity_flow",
-      "start_frame": 900,
-      "duration_frames": 300,
-      "narration_segment": "Venture capital rotated out of cash-burning startups into risk-free Treasury yields.",
+      "scene_id": "scene_4",
+      "start_frame": 1458,
+      "duration_frames": 522,
+      "narration_segment": "That autonomous AI wave fueled massive chip performance, pushing AMD past critical valuation milestones.",
       "sfx_cue": "whoosh",
-      "title": "The 2025–2026 Capital Rotation",
+      "scene_type": "racing_bars",
+      "title": "AMD Price Regime Milestones",
+      "subtitle": "Key Cycle Levels ($ USD )",
+      "unit": "$",
+      "accent_color": "#FFB703",
+      "items": [
+        {
+          "ticker": "APR25",
+          "label": "Apr 2025 Low",
+          "start_value": 95.29,
+          "end_value": 95.29,
+          "color": "#FF4D6D"
+        },
+        {
+          "ticker": "NOV25",
+          "label": "Nov 2025 Breakout",
+          "start_value": 141.36,
+          "end_value": 243.98,
+          "color": "#FFB703"
+        },
+        {
+          "ticker": "OCT26",
+          "label": "Oct 2026 Peak",
+          "start_value": 205.27,
+          "end_value": 633.91,
+          "color": "#00F5D4"
+        },
+        {
+          "ticker": "DEC26",
+          "label": "Dec 2026 Reset",
+          "start_value": 633.91,
+          "end_value": 451.14,
+          "color": "#FFB703"
+        }
+      ]
+    },
+    {
+      "scene_id": "scene_5",
+      "start_frame": 1980,
+      "duration_frames": 366,
+      "narration_segment": "Four decisive regime shifts defined this historic semiconductor cycle over twenty-four months.",
+      "sfx_cue": "tick",
+      "scene_type": "event_timeline",
+      "title": "AMD Two-Year Regime Shifts",
+      "accent_color": "#00F5D4",
+      "events": [
+        {
+          "date": "2025-04-15",
+          "headline": "Cycle Bottom at $95.29",
+          "impact_label": "Period Low",
+          "is_negative": true,
+          "trigger_word": "shifts"
+        },
+        {
+          "date": "2026-05-28",
+          "headline": "Breakout to $518.09",
+          "impact_label": "Expansion",
+          "is_negative": false,
+          "trigger_word": "semiconductor"
+        },
+        {
+          "date": "2026-10-02",
+          "headline": "Peak Valuation at $633.91",
+          "impact_label": "Period Peak",
+          "is_negative": false,
+          "trigger_word": "cycle"
+        },
+        {
+          "date": "2026-12-04",
+          "headline": "Pullback Hits $451.14",
+          "impact_label": "-28.8% Reset",
+          "is_negative": true,
+          "trigger_word": "months"
+        }
+      ]
+    },
+    {
+      "scene_id": "scene_6",
+      "start_frame": 2346,
+      "duration_frames": 414,
+      "narration_segment": "Institutional capital rotates rapidly from crowded highs toward oversold AI silicon leaders.",
+      "sfx_cue": "whoosh",
+      "scene_type": "entity_flow",
+      "title": "Capital Rotation Signal",
       "nodes": [
-        { "id": "lp", "label": "Institutional LPs", "metric": "$4.2T AUM" },
-        { "id": "saas", "label": "ZIRP SaaS Cos", "metric": "-68% Funding" },
-        { "id": "tbills", "label": "US Treasuries", "metric": "4.6% Yield" }
+        {
+          "id": "ai_boom",
+          "label": "Autonomous AI Boom",
+          "metric": "Compute Demand"
+        },
+        {
+          "id": "oct_high",
+          "label": "Oct Peak Sellers",
+          "metric": "$633.91 Top"
+        },
+        {
+          "id": "amd_support",
+          "label": "AMD $451.14 Zone",
+          "metric": "+$5.5% 24h Bounce"
+        }
       ],
       "edges": [
         {
-          "from": "lp",
-          "to": "saas",
-          "flow_label": "-$140B Cut",
+          "from": "oct_high",
+          "to": "amd_support",
+          "flow_label": "-28.8% Profit Taking",
           "is_negative": true
         },
         {
-          "from": "lp",
-          "to": "tbills",
-          "flow_label": "+$310B Inflow",
+          "from": "ai_boom",
+          "to": "amd_support",
+          "flow_label": "Fresh Inflows",
           "is_negative": false
         }
       ]
     },
     {
-      "scene_id": "scene_05_split",
-      "scene_type": "split_comparison",
-      "start_frame": 1200,
-      "duration_frames": 300,
-      "narration_segment": "Only profitable operators with sub-12-month CAC payback survived the reset.",
+      "scene_id": "scene_7",
+      "start_frame": 2760,
+      "duration_frames": 295,
+      "narration_segment": "Compare the ninety-day surge against the thirty-day drawdown to spot the structural setup.",
       "sfx_cue": "tick",
-      "title": "ZIRP Era vs. 2026 Reality",
-      "left_header": "2021 ZIRP Era",
-      "right_header": "2026 Discipline",
+      "scene_type": "split_comparison",
+      "title": "Momentum vs Drawdown",
+      "left_header": "90-Day Rally",
+      "right_header": "30-Day Drop",
       "rows": [
         {
-          "metric": "Risk-Free Rate",
-          "left_val": "0.25%",
-          "right_val": "4.50%",
+          "metric": "Net Move",
+          "left_val": "381.0%",
+          "right_val": "-28.8%",
+          "winner": "left"
+        },
+        {
+          "metric": "Anchor Level",
+          "left_val": "$93.80 Min",
+          "right_val": "$633.91 Max",
           "winner": "neutral"
         },
         {
-          "metric": "CAC Payback",
-          "left_val": "38 Months",
-          "right_val": "11 Months",
-          "winner": "right"
-        },
-        {
-          "metric": "FCF Margin",
-          "left_val": "-42%",
-          "right_val": "+24%",
-          "winner": "right"
-        },
-        {
-          "metric": "Rule of 40",
-          "left_val": "18%",
-          "right_val": "52%",
-          "winner": "right"
+          "metric": "Current Signal",
+          "left_val": "$451.14",
+          "right_val": "+$5.5% 24h",
+          "winner": "left"
         }
       ]
+    },
+    {
+      "scene_id": "scene_8",
+      "start_frame": 3055,
+      "duration_frames": 424,
+      "narration_segment": "Now price sits at $451.14, testing whether buyers defend this twenty-eight percent reset.",
+      "sfx_cue": "bass_drop",
+      "scene_type": "line_chart",
+      "title": "AMD Critical Rebound Level",
+      "subtitle": "Testing $451.14 After -28.8% Pullback",
+      "y_unit": "$",
+      "data_points": [
+        {
+          "date": "2024-12-05",
+          "value": 141.36,
+          "annotation": null
+        },
+        {
+          "date": "2025-02-18",
+          "value": 114.28,
+          "annotation": null
+        },
+        {
+          "date": "2025-04-15",
+          "value": 95.29,
+          "annotation": "Period Low"
+        },
+        {
+          "date": "2025-06-25",
+          "value": 143.4,
+          "annotation": null
+        },
+        {
+          "date": "2025-09-03",
+          "value": 162.13,
+          "annotation": null
+        },
+        {
+          "date": "2025-11-10",
+          "value": 243.98,
+          "annotation": null
+        },
+        {
+          "date": "2026-01-08",
+          "value": 204.68,
+          "annotation": null
+        },
+        {
+          "date": "2026-03-19",
+          "value": 205.27,
+          "annotation": null
+        },
+        {
+          "date": "2026-05-28",
+          "value": 518.09,
+          "annotation": null
+        },
+        {
+          "date": "2026-08-06",
+          "value": 489.28,
+          "annotation": null
+        },
+        {
+          "date": "2026-10-02",
+          "value": 633.91,
+          "annotation": "Period Peak"
+        },
+        {
+          "date": "2026-12-04",
+          "value": 451.14,
+          "annotation": null
+        }
+      ],
+      "highlight_index": 11,
+      "camera_zoom_target_index": 11,
+      "threshold_value": 451.14,
+      "threshold_label": "Current $451.14",
+      "accent_color": "#FFB703"
+    },
+    {
+      "scene_id": "scene_9",
+      "start_frame": 3479,
+      "duration_frames": 338,
+      "narration_segment": "Watch the $451 support level closely, because that is exactly why",
+      "sfx_cue": "whoosh",
+      "scene_type": "stat_hero",
+      "headline": "KEY SUPPORT SIGNAL",
+      "sublabel": "AMD +5.5% Daily Reversal",
+      "target_value": 451.14,
+      "prefix": "$",
+      "suffix": "",
+      "accent_color": "#00F5D4",
+      "trigger_word": "support"
     }
   ]
 }

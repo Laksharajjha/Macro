@@ -1,0 +1,144 @@
+"""Unit tests for multi-genre scout, analyst, audio alignment, and VideoJob SQLite state."""
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.api.jobs import get_db
+from app.db.session import Base
+from app.main import app
+from app.models.video import VideoJob
+from app.pipeline.analyst import build_mock_storyboard
+from app.pipeline.audio import _align_scenes_to_timestamps, _char_alignment_to_words
+from app.pipeline.scout import (
+    ALL_GENRES,
+    MarketSeries,
+    TimeSeriesPoint,
+    TopicCandidate,
+    _analyze_series_anomaly,
+)
+from app.schemas.storyboard import WordTimestamp
+
+
+def test_char_alignment_to_words() -> None:
+    chars = list("Yield curve flipped")
+    starts = [i * 0.05 for i in range(len(chars))]
+    ends = [s + 0.04 for s in starts]
+    words = _char_alignment_to_words(chars, starts, ends)
+
+    assert [w.word for w in words] == ["Yield", "curve", "flipped"]
+    assert words[0].start_ms == 0
+    assert words[1].start_ms > words[0].end_ms
+    assert all(w.end_ms >= w.start_ms for w in words)
+
+
+def test_multi_genre_anomaly_scoring() -> None:
+    assert len(ALL_GENRES) == 5
+    pts = [TimeSeriesPoint(date=f"2026-01-{i+1:02d}", value=100.0 - i * 2.5) for i in range(20)]
+    ser = MarketSeries(symbol="IGV", source="yfinance", title="SaaS ETF", unit="$", points=pts)
+    anomaly_score, viral_score, hook, summary, latest = _analyze_series_anomaly(ser, has_live_headline=True)
+
+    assert anomaly_score > 0
+    assert 0.0 <= viral_score <= 100.0
+    assert "IGV" in summary
+    assert latest == pts[-1].value
+    assert "SaaS ETF" in hook
+
+
+def test_mock_storyboard_7_scenes_and_frame_alignment() -> None:
+    candidate = TopicCandidate(
+        topic_id="test_t10y2y",
+        genre="macro_markets",
+        title="10Y-2Y Yield Curve Inversion",
+        hook_angle="Spread flipped positive",
+        statistical_summary="T10Y2Y moved from -1.07% to +0.42%.",
+        anomaly_score=65.0,
+        viral_potential_score=84.5,
+        primary_metric_value=0.42,
+        primary_metric_unit="%",
+        series=[
+            MarketSeries(
+                symbol="T10Y2Y",
+                source="fred",
+                title="10Y-2Y Spread",
+                unit="%",
+                points=[
+                    TimeSeriesPoint(date="2023-03-01", value=-1.07),
+                    TimeSeriesPoint(date="2024-01-01", value=-0.35),
+                    TimeSeriesPoint(date="2025-01-01", value=0.25),
+                    TimeSeriesPoint(date="2026-01-01", value=0.42),
+                ],
+            )
+        ],
+    )
+    sb = build_mock_storyboard(candidate, target_seconds=35, aspect_ratio="9:16")
+    assert sb.aspect_ratio == "9:16"
+    assert sb.hook_badge != ""
+    assert sb.loop_bridge_text != ""
+    assert len(sb.scenes) == 7
+    assert len({s.scene_type for s in sb.scenes}) == 7
+    assert sb.scenes[0].scene_type in ("stat_hero", "line_chart")
+    for i in range(1, len(sb.scenes)):
+        assert sb.scenes[i].scene_type != sb.scenes[i - 1].scene_type
+
+    words: list[WordTimestamp] = []
+    t_ms = 0
+    for sc in sb.scenes:
+        for tok in sc.narration_segment.split():
+            words.append(WordTimestamp(word=tok, start_ms=t_ms, end_ms=t_ms + 220))
+            t_ms += 250
+
+    _align_scenes_to_timestamps(sb, words)
+    assert sb.scenes[0].start_frame == 0
+    assert sum(s.duration_frames for s in sb.scenes) == sb.total_duration_frames
+    assert len(sb.word_timestamps) == len(words)
+
+
+def test_video_job_state_transitions_and_api(tmp_path) -> None:
+    db_file = tmp_path / "test_jobs.db"
+    test_engine = create_engine(
+        f"sqlite:///{db_file}", connect_args={"check_same_thread": False}
+    )
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+    Base.metadata.create_all(bind=test_engine)
+
+    def override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        db = TestingSessionLocal()
+        job = VideoJob(
+            video_id="macro_test_01",
+            topic="Fed Liquidity Shock",
+            genre="macro_markets",
+            aspect_ratio="9:16",
+            status="SCOUTING",
+        )
+        db.add(job)
+        db.commit()
+        db.refresh(job)
+        job_id = job.id
+
+        for next_state in ("SCRIPTING", "AUDIO_SYNC", "RENDERING", "READY"):
+            job.status = next_state
+            db.commit()
+        db.close()
+
+        client = TestClient(app)
+        assert client.get("/").status_code == 200
+        assert client.get("/health").json() == {"status": "ok"}
+
+        jobs_resp = client.get("/api/jobs")
+        assert jobs_resp.status_code == 200
+        assert jobs_resp.json()[0]["status"] == "READY"
+
+        approve_resp = client.post(f"/api/jobs/{job_id}/approve")
+        assert approve_resp.status_code == 200
+        assert approve_resp.json()["status"] == "APPROVED"
+    finally:
+        app.dependency_overrides.clear()

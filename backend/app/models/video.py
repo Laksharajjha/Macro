@@ -1,0 +1,41 @@
+"""VideoJob ORM model for tracking pipeline execution and human approval."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import DateTime, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.session import Base
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class VideoJob(Base):
+    """Tracks a single video generation job through SCOUTING -> READY -> APPROVED/REJECTED."""
+
+    __tablename__ = "video_jobs"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    video_id: Mapped[str] = mapped_column(String(128), index=True)
+    topic: Mapped[str] = mapped_column(String(512))
+    genre: Mapped[str] = mapped_column(String(64), default="macro_markets")
+    aspect_ratio: Mapped[str] = mapped_column(String(16), default="9:16")
+    status: Mapped[str] = mapped_column(String(32), default="SCOUTING", index=True)
+    storyboard_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    video_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    thumb_0_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    thumb_1_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )

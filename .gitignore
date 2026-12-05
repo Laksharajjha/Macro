@@ -1,3 +1,7 @@
+# Environment
+.env
+**/.env
+
 # Python
 backend/.venv/
 backend/__pycache__/
@@ -6,11 +10,15 @@ backend/__pycache__/
 *.pyo
 .pytest_cache/
 *.egg-info/
+*.db
+*.sqlite3
 
 # Node / Remotion
 renderer/node_modules/
 renderer/build/
 renderer/out/
+renderer/public/audio/
+renderer/public/thumbs/
 .remotion/
 **/.remotion/
 .DS_Store

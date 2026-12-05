@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 AccentColor = Literal["#00F5D4", "#FF4D6D", "#FFB703"]
 SfxCue = Literal["whoosh", "tick", "bass_drop", "none"]
 ComparisonWinner = Literal["left", "right", "neutral"]
+AspectRatio = Literal["16:9", "9:16"]
 
 
 class WordTimestamp(BaseModel):
@@ -66,6 +67,8 @@ class LineChartScene(BaseScene):
     data_points: list[LineChartDataPoint] = Field(..., min_length=1)
     highlight_index: int = Field(..., ge=0)
     camera_zoom_target_index: int | None = Field(default=None, ge=0)
+    threshold_value: float | None = None
+    threshold_label: str | None = None
     accent_color: AccentColor
 
     @model_validator(mode="after")
@@ -140,6 +143,46 @@ class SplitComparisonScene(BaseScene):
     rows: list[ComparisonRow] = Field(..., min_length=1)
 
 
+class RacingBarItem(BaseModel):
+    """Single competitor bar in a racing_bars scene."""
+
+    ticker: str = Field(..., min_length=1)
+    label: str = Field(..., min_length=1)
+    start_value: float
+    end_value: float
+    color: AccentColor | None = None
+
+
+class RacingBarsScene(BaseScene):
+    """Animated horizontal bar race / leaderboard with overtaking counters."""
+
+    scene_type: Literal["racing_bars"] = "racing_bars"
+    title: str = Field(..., min_length=1)
+    subtitle: str = ""
+    unit: str = ""
+    accent_color: AccentColor
+    items: list[RacingBarItem] = Field(..., min_length=2)
+
+
+class TimelineEvent(BaseModel):
+    """Single dated milestone in an event_timeline scene."""
+
+    date: str = Field(..., min_length=1)
+    headline: str = Field(..., min_length=1)
+    impact_label: str = Field(..., min_length=1)
+    is_negative: bool = False
+    trigger_word: str | None = None
+
+
+class EventTimelineScene(BaseScene):
+    """Scrolling timeline of dated shock events synced to narration."""
+
+    scene_type: Literal["event_timeline"] = "event_timeline"
+    title: str = Field(..., min_length=1)
+    accent_color: AccentColor
+    events: list[TimelineEvent] = Field(..., min_length=2)
+
+
 Scene = Annotated[
     Union[
         StatHeroScene,
@@ -147,6 +190,8 @@ Scene = Annotated[
         HeadlineCalloutScene,
         EntityFlowScene,
         SplitComparisonScene,
+        RacingBarsScene,
+        EventTimelineScene,
     ],
     Field(discriminator="scene_type"),
 ]
@@ -159,6 +204,10 @@ class VideoStoryboard(BaseModel):
     title: str = Field(..., min_length=1)
     description: str
     tags: list[str] = Field(default_factory=list)
+    genre: str = "macro_finance"
+    hook_badge: str = ""
+    loop_bridge_text: str = ""
+    aspect_ratio: AspectRatio = "16:9"
     fps: int = Field(default=60, ge=1)
     total_duration_frames: int = Field(..., ge=1)
     audio_path: str
