@@ -142,3 +142,41 @@ def test_video_job_state_transitions_and_api(tmp_path) -> None:
         assert approve_resp.json()["status"] == "APPROVED"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_generate_with_fallback_retries_and_switches_models(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from google.genai import errors as genai_errors
+
+    from app.pipeline.llm import generate_with_fallback
+
+    monkeypatch.setattr("app.pipeline.llm.time.sleep", lambda _s: None)
+    called_models: list[str] = []
+
+    class FakeModels:
+        def generate_content(self, *, model: str, contents, config=None):
+            called_models.append(model)
+            if model == "gemini-3.8-flash":
+                raise genai_errors.ServerError(503, {"error": {"message": "overloaded"}})
+            if model == "gemini-3.5-flash-lite":
+                raise genai_errors.ClientError(429, {"error": {"message": "rate limited"}})
+            return SimpleNamespace(text='{"ok": true}')
+
+    fake_client = SimpleNamespace(models=FakeModels())
+    resp = generate_with_fallback(
+        fake_client,  # type: ignore[arg-type]
+        model="gemini-3.8-flash",
+        contents="test",
+        max_retries_per_model=2,
+        base_delay_seconds=0.01,
+    )
+    assert resp.text == '{"ok": true}'
+    # Should not duplicate gemini-3.8-flash, should retry each twice and succeed on gemini-3.1-flash-lite
+    assert called_models == [
+        "gemini-3.8-flash",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+    ]

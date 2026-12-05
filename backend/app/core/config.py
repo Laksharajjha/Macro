@@ -22,8 +22,8 @@ class Settings:
 
     # Pipeline API keys & models
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
-    gemini_qa_model: str = os.getenv("GEMINI_QA_MODEL", "gemini-3.8-flash")
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    gemini_qa_model: str = os.getenv("GEMINI_QA_MODEL", "gemini-3.5-flash-lite")
     gemini_scout_model: str = os.getenv("GEMINI_SCOUT_MODEL", "gemini-3.5-flash-lite")
     fred_api_key: str = os.getenv("FRED_API_KEY", "")
 

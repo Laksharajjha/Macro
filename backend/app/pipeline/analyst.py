@@ -10,6 +10,7 @@ from google import genai
 from google.genai import types
 
 from app.core.config import settings
+from app.pipeline.llm import generate_with_fallback
 from app.pipeline.scout import MarketSeries, TopicCandidate
 from app.schemas.storyboard import (
     AspectRatio,
@@ -385,7 +386,8 @@ def generate_storyboard(
         "Generate the complete VideoStoryboard JSON now."
     )
 
-    response = client.models.generate_content(
+    response = generate_with_fallback(
+        client,
         model=settings.gemini_model,
         contents=user_prompt,
         config=types.GenerateContentConfig(
