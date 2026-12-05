@@ -190,6 +190,95 @@ def validate_and_repair_beat_diversity(storyboard: VideoStoryboard) -> VideoStor
     return storyboard
 
 
+def sanitize_scene_props(scene: Scene, fallback_title: str = "KEY SIGNAL") -> Scene:
+    """Ensure every modular scene has non-empty required props or downgrade gracefully."""
+    narration = (scene.narration_segment or "").strip()
+    accent = getattr(scene, "accent_color", "#2563EB")
+
+    def _downgrade_to_quote(reason: str) -> KineticQuoteCardScene:
+        logger.warning("Downgrading %s (%s) to KineticQuoteCard: %s", scene.scene_id, scene.scene_type, reason)
+        return KineticQuoteCardScene(
+            scene_id=scene.scene_id,
+            start_frame=scene.start_frame,
+            duration_frames=scene.duration_frames,
+            narration_segment=narration or fallback_title,
+            sfx_cue=scene.sfx_cue,
+            transition_type=scene.transition_type,
+            quote_text=narration or fallback_title,
+            attribution="EPXLAIN",
+            sublabel="",
+            accent_color=accent,
+        )
+
+    if isinstance(scene, TerminalCodeRevealScene):
+        if not scene.lines:
+            snippet = narration or scene.title or fallback_title
+            words = snippet.split()
+            mid = max(1, len(words) // 2)
+            line1 = " ".join(words[:mid])[:64]
+            line2 = " ".join(words[mid:])[:64] or "SIGNAL CONFIRMED"
+            scene.lines = [
+                TerminalLine(prefix="$", code=line1, highlight=True),
+                TerminalLine(prefix=">", code=line2, highlight=False),
+            ]
+        if not scene.title.strip():
+            scene.title = fallback_title[:48]
+    elif isinstance(scene, ScrubbingTimelineScene):
+        if len(scene.events) < 2:
+            if not narration:
+                return _downgrade_to_quote("missing events")
+            scene.events = [
+                ScrubMilestone(
+                    date="PHASE 01",
+                    headline=(scene.title or fallback_title)[:48],
+                    description=narration[:110],
+                    impact_label="SIGNAL",
+                ),
+                ScrubMilestone(
+                    date="NOW",
+                    headline="Regime Shift Active",
+                    description="Key catalysts locked in the current trajectory.",
+                    impact_label="IMPACT",
+                ),
+            ]
+        if not scene.title.strip():
+            scene.title = fallback_title[:48]
+    elif isinstance(scene, NodeFlowDiagramScene):
+        if len(scene.nodes) < 2:
+            return _downgrade_to_quote("fewer than 2 nodes")
+        if not scene.title.strip():
+            scene.title = fallback_title[:48]
+    elif isinstance(scene, SplitVersusClashScene):
+        if not scene.rows:
+            return _downgrade_to_quote("missing comparison rows")
+        if not scene.title.strip():
+            scene.title = fallback_title[:48]
+    elif isinstance(scene, MediaFrameCardScene):
+        if not scene.query.strip():
+            if scene.headline.strip():
+                scene.query = scene.headline.strip()[:60]
+            elif narration:
+                scene.query = " ".join(narration.split()[:6])
+            else:
+                return _downgrade_to_quote("missing media query")
+        if not scene.headline.strip():
+            scene.headline = fallback_title[:56]
+    elif isinstance(scene, KineticStatHeroScene):
+        if not scene.headline.strip():
+            scene.headline = fallback_title[:56]
+        if not scene.trigger_word.strip():
+            tokens = [t.strip(".,!?;:\"'") for t in narration.split() if len(t.strip(".,!?;:\"'")) >= 2]
+            scene.trigger_word = tokens[0] if tokens else "signal"
+    elif isinstance(scene, NewspaperHighlightScene):
+        if not scene.headline_text.strip():
+            scene.headline_text = narration[:90] or fallback_title
+    elif isinstance(scene, KineticQuoteCardScene):
+        if not scene.quote_text.strip():
+            scene.quote_text = narration or fallback_title
+
+    return scene
+
+
 def build_mock_storyboard(
     candidate: TopicCandidate,
     target_seconds: int = 35,
@@ -487,6 +576,10 @@ def generate_storyboard(
         raise RuntimeError("Gemini returned empty response text for storyboard generation")
 
     storyboard = VideoStoryboard.model_validate_json(response.text)
+    storyboard.scenes = [
+        sanitize_scene_props(sc, fallback_title=candidate.title)
+        for sc in storyboard.scenes
+    ]
     storyboard.aspect_ratio = aspect_ratio
     storyboard.genre = candidate.genre
     storyboard.accent_color = accent

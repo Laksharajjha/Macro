@@ -39,11 +39,38 @@ class BaseScene(BaseModel):
     """Common fields required on every scene in the storyboard."""
 
     scene_id: str = Field(..., min_length=1)
-    start_frame: int = Field(..., ge=0)
-    duration_frames: int = Field(..., ge=1)
-    narration_segment: str
-    sfx_cue: SfxCue
+    start_frame: int = Field(default=0, ge=0)
+    duration_frames: int = Field(default=90, ge=1)
+    narration_segment: str = ""
+    sfx_cue: SfxCue = "whoosh"
     transition_type: TransitionType = "whip-pan"
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_gemini_aliases(cls, data: object) -> object:
+        """Normalize common Gemini Structured Output field aliases before validation."""
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if "scene_type" not in out and "visual_type" in out:
+            out["scene_type"] = out["visual_type"]
+        if "narration_segment" not in out and "narration" in out:
+            out["narration_segment"] = out["narration"]
+        if "target_value" not in out and "end_value" in out:
+            out["target_value"] = out["end_value"]
+        if "events" not in out and "milestones" in out:
+            out["events"] = out["milestones"]
+        if isinstance(out.get("lines"), list):
+            normalized_lines = []
+            for idx, item in enumerate(out["lines"]):
+                if isinstance(item, str):
+                    normalized_lines.append(
+                        {"prefix": "$", "code": item, "highlight": idx == 0}
+                    )
+                else:
+                    normalized_lines.append(item)
+            out["lines"] = normalized_lines
+        return out
 
 
 class StatHeroScene(BaseScene):
@@ -200,9 +227,9 @@ class MediaFrameCardScene(BaseScene):
     """Editorial photo card with Ken Burns motion, vignette, and source attribution."""
 
     scene_type: Literal["MediaFrameCard"] = "MediaFrameCard"
-    query: str = Field(..., min_length=1)
+    query: str = ""
     local_path: str = ""
-    headline: str = Field(..., min_length=1)
+    headline: str = ""
     sublabel: str = ""
     credit: str = ""
     treatment: MediaTreatment = "full_bleed_ken_burns"
@@ -213,13 +240,13 @@ class KineticStatHeroScene(BaseScene):
     """Giant spring-animated stat counter with delta badge and 2-line context."""
 
     scene_type: Literal["KineticStatHero"] = "KineticStatHero"
-    headline: str = Field(..., min_length=1)
-    sublabel: str
-    target_value: float
+    headline: str = ""
+    sublabel: str = ""
+    target_value: float = 0.0
     prefix: str = ""
     suffix: str = ""
     delta_badge: str = ""
-    trigger_word: str = Field(..., min_length=1)
+    trigger_word: str = ""
     accent_color: AccentColor = "#2563EB"
 
 
@@ -227,10 +254,10 @@ class SplitVersusClashScene(BaseScene):
     """Full-height comparison clash card with animated dominance bars."""
 
     scene_type: Literal["SplitVersusClash"] = "SplitVersusClash"
-    title: str = Field(..., min_length=1)
-    left_header: str = Field(..., min_length=1)
-    right_header: str = Field(..., min_length=1)
-    rows: list[ComparisonRow] = Field(..., min_length=1)
+    title: str = ""
+    left_header: str = "BEFORE"
+    right_header: str = "AFTER"
+    rows: list[ComparisonRow] = Field(default_factory=list)
     accent_color: AccentColor = "#2563EB"
 
 
@@ -238,9 +265,9 @@ class NodeFlowDiagramScene(BaseScene):
     """3-5 connected architecture/supply-chain/money-flow nodes with SVG pulses."""
 
     scene_type: Literal["NodeFlowDiagram"] = "NodeFlowDiagram"
-    title: str = Field(..., min_length=1)
+    title: str = ""
     subtitle: str = ""
-    nodes: list[EntityFlowNode] = Field(..., min_length=2)
+    nodes: list[EntityFlowNode] = Field(default_factory=list)
     edges: list[EntityFlowEdge] = Field(default_factory=list)
     accent_color: AccentColor = "#2563EB"
 
@@ -249,11 +276,11 @@ class NewspaperHighlightScene(BaseScene):
     """Dark-mode document/headline snippet with animated highlighter sweep."""
 
     scene_type: Literal["NewspaperHighlight"] = "NewspaperHighlight"
-    source_name: str = Field(..., min_length=1)
-    date_label: str = Field(..., min_length=1)
-    headline_text: str = Field(..., min_length=1)
-    highlight_phrase: str
-    url_domain: str = Field(..., min_length=1)
+    source_name: str = "EPXLAIN"
+    date_label: str = "LIVE BRIEF"
+    headline_text: str = ""
+    highlight_phrase: str = ""
+    url_domain: str = "epxlain.com"
     accent_color: AccentColor = "#2563EB"
 
 
@@ -263,7 +290,7 @@ class ScrubMilestone(BaseModel):
     date: str = Field(..., min_length=1)
     headline: str = Field(..., min_length=1)
     description: str = ""
-    impact_label: str = Field(..., min_length=1)
+    impact_label: str = Field(default="SIGNAL")
     is_negative: bool = False
     trigger_word: str | None = None
 
@@ -272,9 +299,9 @@ class ScrubbingTimelineScene(BaseScene):
     """Vertically centered milestone rail with active spotlight zoom."""
 
     scene_type: Literal["ScrubbingTimeline"] = "ScrubbingTimeline"
-    title: str = Field(..., min_length=1)
+    title: str = ""
     accent_color: AccentColor = "#2563EB"
-    events: list[ScrubMilestone] = Field(..., min_length=2)
+    events: list[ScrubMilestone] = Field(default_factory=list)
 
 
 class TerminalLine(BaseModel):
@@ -289,9 +316,9 @@ class TerminalCodeRevealScene(BaseScene):
     """Dark-mode console/blueprint step reveal."""
 
     scene_type: Literal["TerminalCodeReveal"] = "TerminalCodeReveal"
-    title: str = Field(..., min_length=1)
+    title: str = "SYSTEM_TRACE"
     subtitle: str = ""
-    lines: list[TerminalLine] = Field(..., min_length=2)
+    lines: list[TerminalLine] = Field(default_factory=list)
     accent_color: AccentColor = "#2563EB"
 
 
@@ -299,8 +326,8 @@ class KineticQuoteCardScene(BaseScene):
     """Bold editorial statement with synchronized word-by-word emphasis."""
 
     scene_type: Literal["KineticQuoteCard"] = "KineticQuoteCard"
-    quote_text: str = Field(..., min_length=1)
-    attribution: str = ""
+    quote_text: str = ""
+    attribution: str = "EPXLAIN"
     sublabel: str = ""
     accent_color: AccentColor = "#2563EB"
 
@@ -332,7 +359,7 @@ class VideoStoryboard(BaseModel):
 
     video_id: str = Field(..., min_length=1)
     title: str = Field(..., min_length=1)
-    description: str
+    description: str = ""
     tags: list[str] = Field(default_factory=list)
     genre: str = "markets"
     hook_badge: str = ""
@@ -341,7 +368,28 @@ class VideoStoryboard(BaseModel):
     aspect_ratio: AspectRatio = "16:9"
     fps: int = Field(default=30, ge=1)
     total_duration_frames: int = Field(..., ge=1)
-    audio_path: str
-    bgm_path: str
+    audio_path: str = ""
+    bgm_path: str = "/sfx/ambient_bed.wav"
     word_timestamps: list[WordTimestamp] = Field(default_factory=list)
     scenes: list[Scene] = Field(..., min_length=1)
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_scene_discriminators(cls, data: object) -> object:
+        """Normalize visual_type -> scene_type on raw scenes before Union dispatch."""
+        if not isinstance(data, dict):
+            return data
+        scenes = data.get("scenes")
+        if not isinstance(scenes, list):
+            return data
+        out = dict(data)
+        normalized_scenes = []
+        for item in scenes:
+            if isinstance(item, dict) and "scene_type" not in item and "visual_type" in item:
+                copy = dict(item)
+                copy["scene_type"] = copy["visual_type"]
+                normalized_scenes.append(copy)
+            else:
+                normalized_scenes.append(item)
+        out["scenes"] = normalized_scenes
+        return out

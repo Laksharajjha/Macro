@@ -10,6 +10,7 @@ from PIL import Image
 from app.pipeline.analyst import (
     accent_for_genre,
     build_mock_storyboard,
+    sanitize_scene_props,
     validate_and_repair_beat_diversity,
 )
 from app.pipeline.media_resolver import resolve_storyboard_media
@@ -261,3 +262,43 @@ def test_sample_storyboard_validates_against_schema() -> None:
     sb = VideoStoryboard.model_validate(data)
     assert sb.fps == 30
     assert len({s.scene_type for s in sb.scenes}) >= 4
+
+
+def test_gemini_flattened_payload_validates_without_error() -> None:
+    """Gemini JSON with KineticStatHero(end_value, no lines) & empty TerminalCodeReveal validates cleanly."""
+    raw_gemini_json = json.dumps(
+        {
+            "video_id": "gemini_flat_001",
+            "title": "Why Cloud Capex Just Hit $250B",
+            "genre": "ai_tech",
+            "total_duration_frames": 360,
+            "scenes": [
+                {
+                    "scene_id": "s1",
+                    "visual_type": "KineticStatHero",
+                    "start_frame": 0,
+                    "duration_frames": 180,
+                    "narration": "Hyperscalers committed 250 billion dollars to AI data centers.",
+                    "headline": "HYPERSCALER AI CAPEX",
+                    "end_value": 250.0,
+                    "prefix": "$",
+                    "suffix": "B",
+                },
+                {
+                    "scene_id": "s2",
+                    "scene_type": "TerminalCodeReveal",
+                    "start_frame": 180,
+                    "duration_frames": 180,
+                    "narration_segment": "Power grids and transformers are now the real bottleneck.",
+                    "title": "GRID_BOTTLENECK.SYS",
+                },
+            ],
+        }
+    )
+    sb = VideoStoryboard.model_validate_json(raw_gemini_json)
+    sanitized = [sanitize_scene_props(sc, fallback_title=sb.title) for sc in sb.scenes]
+    assert sanitized[0].scene_type == "KineticStatHero"
+    assert sanitized[0].target_value == 250.0
+    assert sanitized[0].trigger_word != ""
+    assert sanitized[1].scene_type == "TerminalCodeReveal"
+    assert len(sanitized[1].lines) >= 2
