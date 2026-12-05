@@ -186,3 +186,34 @@ def test_generate_with_fallback_retries_and_switches_models(monkeypatch) -> None
         "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
     ]
+
+
+def test_edge_tts_retries_empty_stream_and_rotates_voices(monkeypatch, tmp_path) -> None:
+    """Attempt 1 writes a 0-byte raw_edge.mp3; attempt 2 rotates voice and writes >1KB."""
+    from pathlib import Path
+
+    from app.pipeline import audio as audio_mod
+
+    monkeypatch.setattr(audio_mod.time, "sleep", lambda _s: None)
+    attempted_voices: list[str] = []
+
+    class FakeCommunicate:
+        def __init__(self, text: str, voice: str, rate: str = "+0%") -> None:
+            self.voice = voice
+
+        async def save(self, out_path: str) -> None:
+            attempted_voices.append(self.voice)
+            target = Path(out_path)
+            if len(attempted_voices) == 1:
+                target.write_bytes(b"")  # 0-byte empty stream on attempt 1
+            else:
+                target.write_bytes(b"ID3" + b"\x00" * 2048)  # valid >1KB MP3 on attempt 2
+
+    monkeypatch.setattr(audio_mod.edge_tts, "Communicate", FakeCommunicate)
+    raw_mp3 = tmp_path / "raw_edge.mp3"
+    ok = audio_mod._synthesize_edge_tts("Hello world narration.", raw_mp3)
+
+    assert ok is True
+    assert len(attempted_voices) == 2
+    assert attempted_voices[0] != attempted_voices[1]
+    assert raw_mp3.exists() and raw_mp3.stat().st_size > 1024

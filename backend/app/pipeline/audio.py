@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import wave
 from pathlib import Path
 
@@ -95,20 +96,30 @@ def _char_alignment_to_words(
     return words
 
 
-def _synthesize_edge_tts(full_text: str, raw_mp3_path: Path) -> None:
-    """Synthesize neural TTS MP3 via edge-tts at $0 cost with automatic voice fallback."""
-    candidates = []
-    for v in [
-        settings.edge_tts_voice,
-        "en-US-AndrewNeural",
-        "en-US-GuyNeural",
-        "en-US-ChristopherNeural",
-    ]:
+_EDGE_FALLBACK_VOICES: tuple[str, ...] = (
+    "en-US-AndrewMultilingualNeural",
+    "en-US-BrianNeural",
+    "en-US-GuyNeural",
+)
+
+
+def _synthesize_edge_tts(full_text: str, raw_mp3_path: Path) -> bool:
+    """Synthesize neural TTS MP3 via edge-tts with 3-attempt backoff and voice rotation."""
+    candidates: list[str] = []
+    for v in [settings.edge_tts_voice, *_EDGE_FALLBACK_VOICES]:
         if v and v not in candidates:
             candidates.append(v)
 
-    last_exc: Exception | None = None
-    for voice in candidates:
+    for attempt in range(3):
+        if attempt > 0:
+            backoff_s = 1.0 * (2 ** (attempt - 1))  # 1s, 2s
+            logger.info("Retrying edge-tts in %.1fs (attempt %d/3)...", backoff_s, attempt + 1)
+            time.sleep(backoff_s)
+
+        voice = candidates[attempt % len(candidates)]
+        if raw_mp3_path.exists():
+            raw_mp3_path.unlink(missing_ok=True)
+
         try:
             async def _run(selected_voice: str = voice) -> None:
                 communicate = edge_tts.Communicate(
@@ -119,15 +130,36 @@ def _synthesize_edge_tts(full_text: str, raw_mp3_path: Path) -> None:
                 await communicate.save(str(raw_mp3_path))
 
             asyncio.run(_run())
-            if raw_mp3_path.exists() and raw_mp3_path.stat().st_size > 0:
-                logger.info("edge-tts succeeded with voice=%s", voice)
-                return
+            size = raw_mp3_path.stat().st_size if raw_mp3_path.exists() else 0
+            if raw_mp3_path.exists() and size > 1024:
+                logger.info("edge-tts succeeded on attempt %d with voice=%s (%d bytes)", attempt + 1, voice, size)
+                return True
+            logger.warning(
+                "edge-tts attempt %d/3 with voice=%s produced invalid/small audio (%d bytes <= 1024)",
+                attempt + 1,
+                voice,
+                size,
+            )
         except Exception as exc:
-            logger.warning("edge-tts failed with voice=%s (%s); trying fallback...", voice, exc)
-            last_exc = exc
+            logger.warning("edge-tts attempt %d/3 failed with voice=%s (%s)", attempt + 1, voice, exc)
 
-    if last_exc:
-        raise last_exc
+    return False
+
+
+def _synthesize_gtts_fallback(full_text: str, raw_mp3_path: Path) -> bool:
+    """Fallback to gTTS if installed and reachable; returns True on valid >1KB MP3."""
+    try:
+        from gtts import gTTS  # type: ignore[import-not-found]
+    except Exception:
+        return False
+
+    try:
+        tts = gTTS(text=full_text, lang="en")
+        tts.save(str(raw_mp3_path))
+        return raw_mp3_path.exists() and raw_mp3_path.stat().st_size > 1024
+    except Exception as exc:
+        logger.warning("gTTS fallback failed: %s", exc)
+        return False
 
 
 def _decode_audio_to_16k_float32(audio_path: Path) -> np.ndarray:
@@ -252,7 +284,7 @@ def _normalize_to_lufs_mp3(input_audio: Path, output_mp3: Path) -> None:
     ffmpeg_dir = str(Path(ffmpeg).parent)
     existing_dyld = env.get("DYLD_LIBRARY_PATH", "")
     env["DYLD_LIBRARY_PATH"] = f"{ffmpeg_dir}:{existing_dyld}" if existing_dyld else ffmpeg_dir
-    cmd = [
+    loudnorm_cmd = [
         ffmpeg,
         "-y",
         "-i",
@@ -267,7 +299,36 @@ def _normalize_to_lufs_mp3(input_audio: Path, output_mp3: Path) -> None:
         "192k",
         str(output_mp3),
     ]
-    subprocess.run(cmd, check=True, capture_output=True, env=env)
+    try:
+        subprocess.run(loudnorm_cmd, check=True, capture_output=True, text=True, env=env)
+    except subprocess.CalledProcessError as exc:
+        logger.warning(
+            "FFmpeg loudnorm failed (exit %s); stderr:\n%s\nRetrying without loudnorm...",
+            exc.returncode,
+            (exc.stderr or "").strip(),
+        )
+        fallback_cmd = [
+            ffmpeg,
+            "-y",
+            "-i",
+            str(input_audio),
+            "-ar",
+            "44100",
+            "-ac",
+            "2",
+            "-b:a",
+            "192k",
+            str(output_mp3),
+        ]
+        try:
+            subprocess.run(fallback_cmd, check=True, capture_output=True, text=True, env=env)
+        except subprocess.CalledProcessError as fb_exc:
+            logger.error(
+                "FFmpeg fallback encode failed (exit %s); stderr:\n%s",
+                fb_exc.returncode,
+                (fb_exc.stderr or "").strip(),
+            )
+            raise
 
 
 def _norm_token(tok: str) -> str:
@@ -361,10 +422,20 @@ def synthesize_and_align(
                 storyboard.video_id,
             )
             raw_audio = tmp_path / "raw_edge.mp3"
-            _synthesize_edge_tts(full_text, raw_audio)
-            _normalize_to_lufs_mp3(raw_audio, output_mp3)
-            logger.info("Transcribing normalized audio with faster-whisper for exact word timestamps...")
-            word_timestamps = _transcribe_word_timestamps(output_mp3)
+            edge_ok = _synthesize_edge_tts(full_text, raw_audio)
+            if edge_ok and raw_audio.exists() and raw_audio.stat().st_size > 1024:
+                _normalize_to_lufs_mp3(raw_audio, output_mp3)
+                logger.info("Transcribing normalized audio with faster-whisper for exact word timestamps...")
+                word_timestamps = _transcribe_word_timestamps(output_mp3)
+            elif _synthesize_gtts_fallback(full_text, raw_audio):
+                logger.warning("edge-tts failed across retries; using gTTS fallback for %s", storyboard.video_id)
+                _normalize_to_lufs_mp3(raw_audio, output_mp3)
+                word_timestamps = _transcribe_word_timestamps(output_mp3)
+            else:
+                logger.warning("edge-tts and gTTS unavailable; falling back to silent timed track for %s", storyboard.video_id)
+                raw_wav = tmp_path / "raw_fallback.wav"
+                word_timestamps = _synthesize_mock_audio(storyboard, raw_wav)
+                _normalize_to_lufs_mp3(raw_wav, output_mp3)
 
     storyboard.audio_path = f"audio/{storyboard.video_id}.mp3"
     _align_scenes_to_timestamps(storyboard, word_timestamps)
