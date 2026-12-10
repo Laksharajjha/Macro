@@ -1,17 +1,21 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { FONTS, hexToRgba } from "../theme";
+import type { VisualTheme } from "../types/storyboard";
+import { FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface DarkCanvasBackgroundProps {
   accentColor?: string;
+  visualTheme?: VisualTheme;
 }
 
 export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
   accentColor = "#2563EB",
+  visualTheme = "broadcast_doc",
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, accentColor);
 
   // Layer 1 (far): continuous dot-matrix & coordinate grid drift
   const dotDriftX = (frame * 0.45) % 48;
@@ -38,7 +42,7 @@ export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: "#0B0B0B",
+        backgroundColor: palette.bg,
         overflow: "hidden",
         pointerEvents: "none",
       }}
@@ -47,11 +51,11 @@ export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
       <AbsoluteFill
         style={{
           background: `radial-gradient(circle at ${orb1X}px ${orb1Y}px, ${hexToRgba(
-            accentColor,
-            0.16
+            palette.accent,
+            palette.isLight ? 0.08 : 0.16
           )} 0%, transparent 48%), radial-gradient(circle at ${orb2X}px ${orb2Y}px, ${hexToRgba(
-            accentColor,
-            0.1
+            palette.accent,
+            palette.isLight ? 0.05 : 0.1
           )} 0%, transparent 52%)`,
           transform: "translate3d(0,0,0)",
           willChange: "transform, opacity",
@@ -61,7 +65,7 @@ export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
       {/* Layer 1 (Far): Drifting SVG Dot-Matrix & Coordinate Grid */}
       <AbsoluteFill
         style={{
-          opacity: 0.42,
+          opacity: visualTheme === "kinetic_brutalist" ? 0.18 : 0.42,
           transform: `translate3d(${dotDriftX}px, ${dotDriftY}px, 0)`,
           willChange: "transform",
         }}
@@ -74,11 +78,11 @@ export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
               height="48"
               patternUnits="userSpaceOnUse"
             >
-              <circle cx="2" cy="2" r="1.4" fill={accentColor} fillOpacity="0.35" />
+              <circle cx="2" cy="2" r="1.4" fill={palette.accent} fillOpacity={palette.isLight ? "0.25" : "0.35"} />
               <path
                 d="M 48 0 L 0 0 0 48"
                 fill="none"
-                stroke="rgba(255,255,255,0.035)"
+                stroke={palette.isLight ? "rgba(20,20,19,0.06)" : "rgba(255,255,255,0.035)"}
                 strokeWidth="1"
               />
             </pattern>

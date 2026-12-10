@@ -7,19 +7,26 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Quote } from "lucide-react";
-import type { KineticQuoteCardScene } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import type { KineticQuoteCardScene, VisualTheme } from "../types/storyboard";
+import { FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface KineticQuoteCardProps {
   scene: KineticQuoteCardScene;
+  visualTheme?: VisualTheme;
 }
 
 export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
   scene,
+  visualTheme = "broadcast_doc",
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, scene.accent_color);
+  const isWordSlam =
+    scene.layout_mode === "word_slam" ||
+    scene.layout_mode === "full_bleed" ||
+    (scene.layout_mode === "auto" && visualTheme === "kinetic_brutalist");
 
   // 4-layer staggered choreography (0, 3, 6, 9)
   const layer0 = spring({ fps, frame, config: { damping: 14, stiffness: 185, mass: 0.75 } });
@@ -53,12 +60,18 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
       <div
         style={{
           width: "100%",
-          maxWidth: isPortrait ? 984 : 1320,
-          borderRadius: 28,
-          backgroundColor: "#13161F",
-          border: `2px solid ${hexToRgba(scene.accent_color, 0.5)}`,
-          boxShadow: "0 28px 72px rgba(0, 0, 0, 0.8)",
-          padding: isPortrait ? "64px 44px" : "68px 84px",
+          maxWidth: isWordSlam ? "100%" : isPortrait ? 984 : 1320,
+          borderRadius: isWordSlam ? 0 : 28,
+          backgroundColor: isWordSlam ? "transparent" : palette.surface,
+          border: isWordSlam ? "none" : `2px solid ${hexToRgba(palette.accent, 0.5)}`,
+          boxShadow: isWordSlam ? "none" : "0 28px 72px rgba(0, 0, 0, 0.8)",
+          padding: isWordSlam
+            ? isPortrait
+              ? "24px 8px"
+              : "24px 40px"
+            : isPortrait
+            ? "64px 44px"
+            : "68px 84px",
           display: "flex",
           flexDirection: "column",
           gap: 32,
@@ -68,36 +81,44 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
         }}
       >
         {/* Layer 1: Quote Icon */}
-        <div
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 16,
-            backgroundColor: hexToRgba(scene.accent_color, 0.16),
-            border: `1.5px solid ${hexToRgba(scene.accent_color, 0.5)}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: layer1,
-            transform: `scale(${interpolate(layer1, [0, 1], [0.75, 1])}) translate3d(0, 0, 0)`,
-          }}
-        >
-          <Quote size={32} color={scene.accent_color} />
-        </div>
+        {!isWordSlam && (
+          <div
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 16,
+              backgroundColor: hexToRgba(palette.accent, 0.16),
+              border: `1.5px solid ${hexToRgba(palette.accent, 0.5)}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: layer1,
+              transform: `scale(${interpolate(layer1, [0, 1], [0.75, 1])}) translate3d(0, 0, 0)`,
+            }}
+          >
+            <Quote size={32} color={palette.accent} />
+          </div>
+        )}
 
         {/* Layer 2: Kinetic Typography with Punch Scale & Inverted Accent Pill */}
         <h2
           style={{
-            fontFamily: FONTS.sans,
-            fontWeight: 800,
-            fontSize: isPortrait ? 50 : 56,
-            lineHeight: 1.24,
+            fontFamily: palette.fontHeading,
+            fontWeight: 900,
+            fontSize: isWordSlam
+              ? isPortrait
+                ? 76
+                : 88
+              : isPortrait
+              ? 50
+              : 56,
+            lineHeight: isWordSlam ? 1.12 : 1.24,
             margin: 0,
-            letterSpacing: "-0.02em",
+            letterSpacing: "-0.025em",
             display: "flex",
             flexWrap: "wrap",
             alignItems: "center",
-            gap: "10px 12px",
+            gap: "12px 14px",
             opacity: layer2,
           }}
         >
@@ -122,13 +143,15 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
                 key={idx}
                 style={{
                   display: "inline-block",
-                  padding: isCurrent ? "4px 14px" : "4px 4px",
+                  padding: isCurrent ? "4px 16px" : "4px 4px",
                   borderRadius: 10,
-                  backgroundColor: isCurrent ? scene.accent_color : "transparent",
+                  backgroundColor: isCurrent ? palette.accent : "transparent",
                   color: isCurrent
-                    ? "#0B0B0B"
+                    ? "#FFFFFF"
                     : isHighlighted
-                    ? COLORS.textPrimary
+                    ? palette.textPrimary
+                    : palette.isLight
+                    ? "#9C9486"
                     : "#64748B",
                   transform: `scale(${wordScale}) translate3d(0, 0, 0)`,
                 }}
@@ -144,7 +167,7 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
           <div
             style={{
               paddingTop: 22,
-              borderTop: "1px solid rgba(255,255,255,0.08)",
+              borderTop: `1px solid ${palette.border}`,
               display: "flex",
               flexDirection: "column",
               gap: 8,
@@ -158,7 +181,7 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
                   fontFamily: FONTS.mono,
                   fontWeight: 700,
                   fontSize: 22,
-                  color: scene.accent_color,
+                  color: palette.accent,
                   textTransform: "uppercase",
                   letterSpacing: "0.08em",
                 }}
@@ -172,7 +195,7 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
                   fontFamily: FONTS.sans,
                   fontWeight: 500,
                   fontSize: isPortrait ? 25 : 24,
-                  color: COLORS.textSecondary,
+                  color: palette.textSecondary,
                 }}
               >
                 {scene.sublabel}

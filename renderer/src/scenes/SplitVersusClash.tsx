@@ -7,17 +7,26 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Crown, Zap } from "lucide-react";
-import type { SplitVersusClashScene } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import type { SplitVersusClashScene, VisualTheme } from "../types/storyboard";
+import { FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface SplitVersusClashProps {
   scene: SplitVersusClashScene;
+  visualTheme?: VisualTheme;
 }
 
-export const SplitVersusClash: React.FC<SplitVersusClashProps> = ({ scene }) => {
+export const SplitVersusClash: React.FC<SplitVersusClashProps> = ({
+  scene,
+  visualTheme = "broadcast_doc",
+}) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, scene.accent_color);
+  const isSplitEdge =
+    scene.layout_mode === "split_screen" ||
+    scene.layout_mode === "full_bleed" ||
+    visualTheme === "kinetic_brutalist";
 
   // 4-layer staggered entrance choreography (0, 3, 6, 9)
   const layer0 = spring({ fps, frame, config: { damping: 14, stiffness: 190, mass: 0.7 } });
@@ -61,11 +70,11 @@ export const SplitVersusClash: React.FC<SplitVersusClashProps> = ({ scene }) => 
         </div>
         <h2
           style={{
-            fontFamily: FONTS.sans,
+            fontFamily: palette.fontHeading,
             fontWeight: 800,
             fontSize: isPortrait ? 48 : 52,
             lineHeight: 1.12,
-            color: COLORS.textPrimary,
+            color: palette.textPrimary,
             margin: 0,
             letterSpacing: "-0.02em",
             opacity: layer1,
@@ -76,14 +85,14 @@ export const SplitVersusClash: React.FC<SplitVersusClashProps> = ({ scene }) => 
         </h2>
       </div>
 
-      {/* Layer 2 & 3: Clash Card */}
+      {/* Layer 2 & 3: Clash Card (or Edge-to-Edge Split Screen) */}
       <div
         style={{
-          borderRadius: 24,
-          backgroundColor: "#13161F",
-          border: `1.5px solid ${hexToRgba(scene.accent_color, 0.35)}`,
-          boxShadow: "0 24px 64px rgba(0, 0, 0, 0.72)",
-          padding: isPortrait ? "34px 28px" : "36px 44px",
+          borderRadius: isSplitEdge ? 0 : 24,
+          backgroundColor: isSplitEdge ? "transparent" : palette.surface,
+          border: isSplitEdge ? "none" : `1.5px solid ${hexToRgba(palette.accent, 0.35)}`,
+          boxShadow: isSplitEdge ? "none" : "0 24px 64px rgba(0, 0, 0, 0.72)",
+          padding: isSplitEdge ? "12px 0" : isPortrait ? "34px 28px" : "36px 44px",
           display: "flex",
           flexDirection: "column",
           gap: 24,
@@ -135,7 +144,7 @@ export const SplitVersusClash: React.FC<SplitVersusClashProps> = ({ scene }) => 
               fontFamily: FONTS.sans,
               fontWeight: 800,
               fontSize: isPortrait ? 30 : 32,
-              color: COLORS.textPrimary,
+              color: palette.textPrimary,
               textAlign: "center",
               padding: "12px 10px",
               borderRadius: 14,
@@ -176,7 +185,7 @@ export const SplitVersusClash: React.FC<SplitVersusClashProps> = ({ scene }) => 
               fontFamily: FONTS.sans,
               fontWeight: 800,
               fontSize: isPortrait ? 30 : 32,
-              color: COLORS.textPrimary,
+              color: palette.textPrimary,
               textAlign: "center",
               padding: "12px 10px",
               borderRadius: 14,
@@ -225,7 +234,7 @@ export const SplitVersusClash: React.FC<SplitVersusClashProps> = ({ scene }) => 
                     fontFamily: FONTS.mono,
                     fontWeight: 700,
                     fontSize: isPortrait ? 20 : 18,
-                    color: COLORS.textSecondary,
+                    color: palette.textSecondary,
                     textAlign: "center",
                     textTransform: "uppercase",
                     letterSpacing: "0.06em",

@@ -19,6 +19,8 @@ ComparisonWinner = Literal["left", "right", "neutral"]
 AspectRatio = Literal["16:9", "9:16"]
 TransitionType = Literal["zoom-in", "slide-up", "whip-pan", "cross-fade"]
 MediaTreatment = Literal["editorial_duotone", "full_bleed_ken_burns", "split_doc_card"]
+VisualTheme = Literal["archival_editorial", "kinetic_brutalist", "terminal_hud", "broadcast_doc"]
+LayoutMode = Literal["auto", "full_bleed", "split_screen", "word_slam", "card"]
 
 
 class WordTimestamp(BaseModel):
@@ -44,6 +46,7 @@ class BaseScene(BaseModel):
     narration_segment: str = ""
     sfx_cue: SfxCue = "whoosh"
     transition_type: TransitionType = "whip-pan"
+    layout_mode: LayoutMode = "auto"
 
     @model_validator(mode="before")
     @classmethod
@@ -56,6 +59,12 @@ class BaseScene(BaseModel):
             out["scene_type"] = out["visual_type"]
         if "narration_segment" not in out and "narration" in out:
             out["narration_segment"] = out["narration"]
+        if "duration_frames" not in out and "duration_seconds" in out:
+            try:
+                sec = float(out["duration_seconds"])
+                out["duration_frames"] = max(45, int(round(sec * 30)))
+            except (TypeError, ValueError):
+                pass
         if "target_value" not in out and "end_value" in out:
             out["target_value"] = out["end_value"]
         if "events" not in out and "milestones" in out:
@@ -364,6 +373,7 @@ class VideoStoryboard(BaseModel):
     genre: str = "markets"
     hook_badge: str = ""
     loop_bridge_text: str = ""
+    visual_theme: VisualTheme = "broadcast_doc"
     accent_color: AccentColor = "#2563EB"
     aspect_ratio: AspectRatio = "16:9"
     fps: int = Field(default=30, ge=1)

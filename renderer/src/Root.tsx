@@ -1,7 +1,11 @@
 import React from "react";
 import { CalculateMetadataFunction, Composition } from "remotion";
 import { ExplainerVideo } from "./compositions/ExplainerVideo";
-import { VideoStoryboard, VideoStoryboardSchema } from "./types/storyboard";
+import {
+  normalizeSceneTimeline,
+  VideoStoryboard,
+  VideoStoryboardSchema,
+} from "./types/storyboard";
 import sampleStoryboardJson from "../public/sample_storyboard.json";
 
 const defaultStoryboard: VideoStoryboard =
@@ -11,9 +15,11 @@ const calculateMetadata: CalculateMetadataFunction<VideoStoryboard> = ({
   props,
 }) => {
   const isPortrait = props.aspect_ratio === "9:16";
+  const fps = props.fps || 30;
+  const { totalDurationFrames } = normalizeSceneTimeline(props.scenes, fps);
   return {
-    durationInFrames: props.total_duration_frames,
-    fps: props.fps || 30,
+    durationInFrames: totalDurationFrames,
+    fps,
     width: isPortrait ? 1080 : 1920,
     height: isPortrait ? 1920 : 1080,
   };

@@ -7,12 +7,13 @@ import {
   useVideoConfig,
 } from "remotion";
 import { TrendingUp } from "lucide-react";
-import type { KineticStatHeroScene, WordTimestamp } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import type { KineticStatHeroScene, VisualTheme, WordTimestamp } from "../types/storyboard";
+import { FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface KineticStatHeroProps {
   scene: KineticStatHeroScene;
   wordTimestamps: WordTimestamp[];
+  visualTheme?: VisualTheme;
 }
 
 function normalizeToken(value: string): string {
@@ -33,10 +34,16 @@ function formatStat(current: number, target: number): string {
 export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
   scene,
   wordTimestamps,
+  visualTheme = "broadcast_doc",
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, scene.accent_color);
+  const isWordSlam =
+    scene.layout_mode === "word_slam" ||
+    scene.layout_mode === "full_bleed" ||
+    (scene.layout_mode === "auto" && visualTheme === "kinetic_brutalist");
 
   const triggerFrame = useMemo(() => {
     const targetToken = normalizeToken(scene.trigger_word);
@@ -105,12 +112,18 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
         style={{
           position: "relative",
           width: "100%",
-          maxWidth: isPortrait ? 984 : 1280,
-          borderRadius: 28,
-          backgroundColor: "#13161F",
-          border: `2px solid ${hexToRgba(scene.accent_color, 0.55)}`,
-          boxShadow: "0 28px 72px rgba(0, 0, 0, 0.78)",
-          padding: isPortrait ? "64px 42px" : "68px 84px",
+          maxWidth: isWordSlam ? "100%" : isPortrait ? 984 : 1280,
+          borderRadius: isWordSlam ? 0 : 28,
+          backgroundColor: isWordSlam ? "transparent" : palette.surface,
+          border: isWordSlam ? "none" : `2px solid ${hexToRgba(palette.accent, 0.55)}`,
+          boxShadow: isWordSlam ? "none" : "0 28px 72px rgba(0, 0, 0, 0.78)",
+          padding: isWordSlam
+            ? isPortrait
+              ? "24px 12px"
+              : "24px 36px"
+            : isPortrait
+            ? "64px 42px"
+            : "68px 84px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -130,30 +143,30 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
             gap: 10,
             padding: "10px 22px",
             borderRadius: 999,
-            backgroundColor: hexToRgba(scene.accent_color, 0.16),
-            border: `1.5px solid ${hexToRgba(scene.accent_color, 0.55)}`,
+            backgroundColor: hexToRgba(palette.accent, 0.16),
+            border: `1.5px solid ${hexToRgba(palette.accent, 0.55)}`,
             fontFamily: FONTS.mono,
             fontWeight: 700,
             fontSize: isPortrait ? 22 : 18,
-            color: scene.accent_color,
+            color: palette.accent,
             letterSpacing: "0.08em",
             textTransform: "uppercase",
             opacity: layer0,
             transform: `translate3d(0, ${interpolate(layer0, [0, 1], [-18, 0])}px, 0)`,
           }}
         >
-          <TrendingUp size={20} color={scene.accent_color} />
+          <TrendingUp size={20} color={palette.accent} />
           <span>{scene.delta_badge || "KEY SIGNAL"}</span>
         </div>
 
         {/* Layer 2: Scene Title */}
         <h2
           style={{
-            fontFamily: FONTS.sans,
+            fontFamily: palette.fontHeading,
             fontWeight: 800,
             fontSize: isPortrait ? 48 : 54,
             lineHeight: 1.12,
-            color: COLORS.textPrimary,
+            color: palette.textPrimary,
             margin: 0,
             letterSpacing: "-0.02em",
             opacity: layer1,
@@ -261,10 +274,10 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
         <div
           style={{
             width: "100%",
-            padding: "24px 28px",
-            borderRadius: 18,
-            backgroundColor: "#0D1017",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
+            padding: isWordSlam ? "12px 8px" : "24px 28px",
+            borderRadius: isWordSlam ? 0 : 18,
+            backgroundColor: isWordSlam ? "transparent" : palette.surfaceAlt,
+            border: isWordSlam ? "none" : `1px solid ${palette.border}`,
             opacity: layer3,
             transform: `translate3d(0, ${interpolate(layer3, [0, 1], [24, 0])}px, 0)`,
           }}
@@ -272,10 +285,10 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
           <p
             style={{
               fontFamily: FONTS.sans,
-              fontWeight: 500,
-              fontSize: isPortrait ? 27 : 26,
+              fontWeight: 600,
+              fontSize: isPortrait ? 28 : 26,
               lineHeight: 1.4,
-              color: "#CBD5E1",
+              color: palette.textSecondary,
               margin: 0,
             }}
           >

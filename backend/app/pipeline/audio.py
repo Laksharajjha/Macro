@@ -162,6 +162,43 @@ def _synthesize_gtts_fallback(full_text: str, raw_mp3_path: Path) -> bool:
         return False
 
 
+def _synthesize_espeak_fallback(full_text: str, raw_wav_path: Path) -> bool:
+    """Offline tertiary spoken TTS fallback via espeak-ng CLI."""
+    espeak_bin = shutil.which("espeak-ng") or shutil.which("espeak")
+    if not espeak_bin:
+        return False
+    try:
+        subprocess.run(
+            [espeak_bin, "-s", "165", "-w", str(raw_wav_path), full_text],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return raw_wav_path.exists() and raw_wav_path.stat().st_size > 1024
+    except Exception as exc:
+        logger.warning("espeak-ng fallback failed: %s", exc)
+        return False
+
+
+def _measure_mean_volume_db(audio_path: Path) -> float:
+    """Measure mean_volume (dB) of an audio file using ffmpeg volumedetect."""
+    ffmpeg = _find_ffmpeg()
+    env = os.environ.copy()
+    ffmpeg_dir = str(Path(ffmpeg).parent)
+    existing_dyld = env.get("DYLD_LIBRARY_PATH", "")
+    env["DYLD_LIBRARY_PATH"] = f"{ffmpeg_dir}:{existing_dyld}" if existing_dyld else ffmpeg_dir
+    proc = subprocess.run(
+        [ffmpeg, "-i", str(audio_path), "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    match = re.search(r"mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", proc.stderr or "")
+    if not match:
+        return -91.0
+    return float(match.group(1))
+
+
 def _decode_audio_to_16k_float32(audio_path: Path) -> np.ndarray:
     """Decode any audio file to 16kHz mono float32 numpy array via FFmpeg WAV."""
     ffmpeg = _find_ffmpeg()
@@ -422,20 +459,28 @@ def synthesize_and_align(
                 storyboard.video_id,
             )
             raw_audio = tmp_path / "raw_edge.mp3"
+            raw_wav = tmp_path / "raw_espeak.wav"
             edge_ok = _synthesize_edge_tts(full_text, raw_audio)
             if edge_ok and raw_audio.exists() and raw_audio.stat().st_size > 1024:
                 _normalize_to_lufs_mp3(raw_audio, output_mp3)
-                logger.info("Transcribing normalized audio with faster-whisper for exact word timestamps...")
-                word_timestamps = _transcribe_word_timestamps(output_mp3)
             elif _synthesize_gtts_fallback(full_text, raw_audio):
                 logger.warning("edge-tts failed across retries; using gTTS fallback for %s", storyboard.video_id)
                 _normalize_to_lufs_mp3(raw_audio, output_mp3)
-                word_timestamps = _transcribe_word_timestamps(output_mp3)
-            else:
-                logger.warning("edge-tts and gTTS unavailable; falling back to silent timed track for %s", storyboard.video_id)
-                raw_wav = tmp_path / "raw_fallback.wav"
-                word_timestamps = _synthesize_mock_audio(storyboard, raw_wav)
+            elif _synthesize_espeak_fallback(full_text, raw_wav):
+                logger.warning("edge-tts and gTTS failed; using espeak-ng fallback for %s", storyboard.video_id)
                 _normalize_to_lufs_mp3(raw_wav, output_mp3)
+            else:
+                raise RuntimeError(
+                    "All spoken TTS providers (edge-tts, gTTS, espeak-ng) failed; refusing to render silent narration."
+                )
+
+            mean_db = _measure_mean_volume_db(output_mp3)
+            if mean_db <= -45.0:
+                raise RuntimeError(
+                    f"Generated narration audio is silent (mean_volume={mean_db:.1f} dB <= -45.0 dB)."
+                )
+            logger.info("Audio volume verified: mean_volume=%.1f dB; transcribing word timestamps...", mean_db)
+            word_timestamps = _transcribe_word_timestamps(output_mp3)
 
     storyboard.audio_path = f"audio/{storyboard.video_id}.mp3"
     _align_scenes_to_timestamps(storyboard, word_timestamps)

@@ -1,6 +1,7 @@
 import type React from "react";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import { loadFont as loadJetBrainsMono } from "@remotion/google-fonts/JetBrainsMono";
+import type { VisualTheme } from "./types/storyboard";
 
 const inter = loadInter("normal", {
   weights: ["500", "700", "800"],
@@ -44,4 +45,73 @@ export function hexToRgba(hex: string, alpha: number): string {
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export interface ThemePalette {
+  bg: string;
+  surface: string;
+  surfaceAlt: string;
+  textPrimary: string;
+  textSecondary: string;
+  border: string;
+  isLight: boolean;
+  fontHeading: string;
+  accent: string;
+}
+
+export function getThemePalette(
+  visualTheme: VisualTheme | undefined,
+  accentColor: string
+): ThemePalette {
+  switch (visualTheme) {
+    case "archival_editorial":
+      return {
+        bg: "#F4EFE6",
+        surface: "#EAE2D3",
+        surfaceAlt: "#E2D8C5",
+        textPrimary: "#141413",
+        textSecondary: "#4A463F",
+        border: "rgba(20, 20, 19, 0.22)",
+        isLight: true,
+        fontHeading: "'Georgia', 'Times New Roman', serif",
+        accent: accentColor === "#2563EB" ? "#B91C1C" : accentColor,
+      };
+    case "kinetic_brutalist":
+      return {
+        bg: "#000000",
+        surface: "#080808",
+        surfaceAlt: "#111111",
+        textPrimary: "#FFFFFF",
+        textSecondary: "#CBD5E1",
+        border: "rgba(255, 255, 255, 0.25)",
+        isLight: false,
+        fontHeading: FONTS.sans,
+        accent: accentColor,
+      };
+    case "terminal_hud":
+      return {
+        bg: "#090D16",
+        surface: "#0F1624",
+        surfaceAlt: "#141D2F",
+        textPrimary: "#F8FAFC",
+        textSecondary: "#94A3B8",
+        border: "rgba(0, 245, 212, 0.35)",
+        isLight: false,
+        fontHeading: FONTS.mono,
+        accent: accentColor,
+      };
+    case "broadcast_doc":
+    default:
+      return {
+        bg: "#0B0B0B",
+        surface: "#13161F",
+        surfaceAlt: "#0D1017",
+        textPrimary: "#F8FAFC",
+        textSecondary: "#CBD5E1",
+        border: "rgba(255, 255, 255, 0.14)",
+        isLight: false,
+        fontHeading: FONTS.sans,
+        accent: accentColor,
+      };
+  }
 }

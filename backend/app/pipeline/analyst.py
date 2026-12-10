@@ -33,6 +33,7 @@ from app.schemas.storyboard import (
     TerminalLine,
     TransitionType,
     VideoStoryboard,
+    VisualTheme,
 )
 
 logger = logging.getLogger(__name__)
@@ -58,34 +59,55 @@ TRANSITION_ROTATION: tuple[TransitionType, ...] = (
     "cross-fade",
 )
 
-ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for EPXLAIN, a high-RPM matte-black (#0B0B0B) explainer channel covering 4 editorial pillars:
+VISUAL_THEMES: tuple[VisualTheme, ...] = (
+    "broadcast_doc",
+    "archival_editorial",
+    "kinetic_brutalist",
+    "terminal_hud",
+)
+
+ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for EPXLAIN, a high-retention explainer channel covering 4 editorial pillars:
 - ai_tech (AI & Frontier Tech) -> accent_color: "#2563EB" (electric blue)
 - business_strategy / markets (Business & Macro Finance) -> accent_color: "#10B981" (emerald)
 - geopolitics_macro (Geopolitics & Global Economy) -> accent_color: "#F59E0B" (amber)
 
-Convert the provided verified data into a strict JSON VideoStoryboard using the 8 modular visual components:
+Select ONE `visual_theme` matching the story's vibe (DO NOT always pick the same theme):
+- "archival_editorial": Warm newsprint (#F4EFE6), deep ink (#141413), crimson/amber highlighter strokes (best for history, policy, geopolitics, investigations).
+- "kinetic_brutalist": Pure pitch black (#000000) + stark white giant full-screen typography with zero rounded card boxes (best for shocking stats, market crashes, bold claims).
+- "terminal_hud": Deep obsidian (#090D16) + crisp cyan/emerald technical schematics and telemetry (best for AI infra, silicon, code, quant flows).
+- "broadcast_doc": Full-bleed edge-to-edge photo documentary with lower-third chyrons and rapid 2.2-3.5s cuts (best for real-world hardware, companies, energy, physical supply chains).
+
+Build a strict JSON VideoStoryboard using the 8 modular visual components:
 1. "MediaFrameCard": Real editorial photo (`query`: concrete, searchable noun phrase like "ASML EUV lithography machine" or "Nvidia Jensen Huang", NEVER vague abstract phrases; `headline`, `sublabel`, `treatment`: "editorial_duotone" | "full_bleed_ken_burns" | "split_doc_card").
 2. "KineticStatHero": Giant animated stat (`headline`, `sublabel`, `target_value`, `prefix`, `suffix`, `delta_badge`, `trigger_word`).
 3. "SplitVersusClash": Head-to-head comparison (`title`, `left_header`, `right_header`, `rows`).
 4. "NodeFlowDiagram": 3-5 connected supply-chain/money-flow nodes (`title`, `subtitle`, `nodes`, `edges` using `"from"`).
-5. "NewspaperHighlight": Dark-mode document/headline snippet (`source_name`, `date_label`, `headline_text`, `highlight_phrase`, `url_domain`).
+5. "NewspaperHighlight": Document/headline snippet (`source_name`, `date_label`, `headline_text`, `highlight_phrase`, `url_domain`).
 6. "ScrubbingTimeline": Milestone rail (`title`, `events`: `date`, `headline`, `description`, `impact_label`, `is_negative`).
 7. "TerminalCodeReveal": Console/blueprint step reveal (`title`, `subtitle`, `lines`: `prefix`, `code`, `highlight`).
 8. "KineticQuoteCard": Bold editorial statement (`quote_text`, `attribution`, `sublabel`).
 
-MANDATORY DIVERSITY & RETENTION RULES:
+Each scene can also specify `layout_mode`: "auto" | "full_bleed" | "split_screen" | "word_slam" | "card".
+
+MANDATORY DIVERSITY & PACING RULES:
 1. SCENE 1 HOOK (0-3s): Rotate Scene 1 across "NewspaperHighlight", "KineticStatHero", "SplitVersusClash", or "TerminalCodeReveal". Deliver a concrete contrarian stat or insight in the first 8 words.
-2. NO CONSECUTIVE DUPLICATES: No two consecutive beats may share the same `scene_type`.
-3. AT LEAST 4 DISTINCT TYPES: Every Short MUST include at least 4 distinct `scene_type` values.
-4. MEDIA BEATS: Include 2-3 non-adjacent "MediaFrameCard" beats per Short with concrete, searchable Wikimedia/Openverse queries.
-5. RICH 2-LINE CONTEXT: Always populate `sublabel`, `subtitle`, or `description` with concrete facts so cards are never sparse.
-6. RAPID CADENCE: Every `narration_segment` must be 8-16 words (~3-4 seconds). Vary `transition_type` ("zoom-in", "slide-up", "whip-pan", "cross-fade").
+2. HIGH-PACING 8-12 BEATS: Generate 8-12 fast-paced beats per Short (2.2s-4.0s = 66-120 frames each at fps=30).
+3. NO CONSECUTIVE DUPLICATES: No two consecutive beats may share the same `scene_type`.
+4. AT LEAST 4 DISTINCT TYPES: Every Short MUST include at least 4 distinct `scene_type` values.
+5. BREAK THE CARD BOX PATTERN: At least 3 beats per Short MUST use `layout_mode: "full_bleed"` or `layout_mode: "word_slam"` (edge-to-edge photos or full-screen giant typography with zero rounded card box).
+6. MEDIA BEATS: Include 2-4 non-adjacent "MediaFrameCard" beats per Short with concrete, searchable Wikimedia/Openverse queries.
 7. SEAMLESS SHORT LOOP (9:16): Final scene's `narration_segment` grammatically leads directly into Scene 1's opening sentence.
 """
 
 
 def accent_for_genre(genre: str) -> AccentColor:
     return GENRE_ACCENT_MAP.get(genre, "#2563EB")
+
+
+def theme_for_candidate(candidate: TopicCandidate) -> VisualTheme:
+    """Deterministically select a varied visual_theme from topic_id + genre."""
+    idx = int(hashlib.sha1(f"{candidate.genre}:{candidate.topic_id}".encode("utf-8")).hexdigest(), 16)
+    return VISUAL_THEMES[idx % len(VISUAL_THEMES)]
 
 
 def _downsample_series_points(series: MarketSeries, target_count: int = 10) -> list[LineChartDataPoint]:
@@ -186,7 +208,33 @@ def validate_and_repair_beat_diversity(storyboard: VideoStoryboard) -> VideoStor
                     scenes[i] = alt
                     break
 
+    # 3. Guarantee >= 3 full_bleed / word_slam beats so Shorts never look like uniform card boxes
+    full_bleed_count = sum(
+        1 for s in scenes if getattr(s, "layout_mode", "auto") in ("full_bleed", "word_slam")
+    )
+    if full_bleed_count < 3:
+        for sc in scenes:
+            if full_bleed_count >= 3:
+                break
+            if getattr(sc, "layout_mode", "auto") in ("full_bleed", "word_slam"):
+                continue
+            if sc.scene_type == "MediaFrameCard":
+                sc.layout_mode = "full_bleed"
+                full_bleed_count += 1
+            elif sc.scene_type in ("KineticQuoteCard", "KineticStatHero"):
+                sc.layout_mode = "word_slam"
+                full_bleed_count += 1
+
+    # 4. Enforce >= 1.5s per scene and strictly cumulative start_frame so scenes never stack at frame 0
+    min_frames = max(45, int(round(1.5 * max(1, storyboard.fps))))
+    cursor = 0
+    for sc in scenes:
+        sc.duration_frames = max(min_frames, int(sc.duration_frames or min_frames))
+        sc.start_frame = cursor
+        cursor += sc.duration_frames
+
     storyboard.scenes = scenes
+    storyboard.total_duration_frames = max(1, cursor)
     return storyboard
 
 
@@ -466,13 +514,48 @@ def build_mock_storyboard(
                 ),
             ],
         ),
+        KineticStatHeroScene(
+            scene_id="scene_06_stat_slam",
+            start_frame=480,
+            duration_frames=90,
+            narration_segment="Pricing power is shifting faster than Wall Street models can update.",
+            sfx_cue="bass_drop",
+            transition_type="zoom-in",
+            layout_mode="word_slam",
+            headline="MARGIN EXPANSION",
+            sublabel="Top-decile infra providers capture the majority of new value.",
+            target_value=round(abs(latest_val), 2) if latest_val else 42.0,
+            prefix=prefix,
+            suffix=suffix,
+            delta_badge="INFLECTION",
+            trigger_word="Pricing",
+            accent_color=accent,
+        ),
+        SplitVersusClashScene(
+            scene_id="scene_07_clash",
+            start_frame=570,
+            duration_frames=90,
+            narration_segment="Agile builders compound margin while slow incumbents absorb rising capex.",
+            sfx_cue="tick",
+            transition_type="whip-pan",
+            layout_mode="split_screen",
+            title="Winners vs. Legacy",
+            left_header="Agile Stack",
+            right_header="Legacy Model",
+            rows=[
+                ComparisonRow(metric="Unit Cost", left_val="-40%", right_val="+18%", winner="left"),
+                ComparisonRow(metric="Ship Speed", left_val="Weekly", right_val="Quarterly", winner="left"),
+            ],
+            accent_color=accent,
+        ),
         KineticQuoteCardScene(
-            scene_id="scene_06_quote",
-            start_frame=600,
-            duration_frames=120,
+            scene_id="scene_08_quote",
+            start_frame=660,
+            duration_frames=90,
             narration_segment="And that is the exact reason why this shift matters right now.",
             sfx_cue="bass_drop",
             transition_type="cross-fade",
+            layout_mode="word_slam",
             quote_text="Follow the physical bottleneck, not the daily noise.",
             attribution="EPXLAIN",
             sublabel="...and that is the exact reason why" if aspect_ratio == "9:16" else "",
@@ -497,6 +580,7 @@ def build_mock_storyboard(
         genre=candidate.genre,
         hook_badge=_hook_badge_for_genre(candidate.genre),
         loop_bridge_text="...and that is the exact reason why" if aspect_ratio == "9:16" else "",
+        visual_theme=theme_for_candidate(candidate),
         accent_color=accent,
         aspect_ratio=aspect_ratio,
         fps=fps,

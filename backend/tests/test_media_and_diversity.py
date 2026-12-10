@@ -364,3 +364,95 @@ def test_topic_scans_exclude_seen_titles_and_cap_proxies(monkeypatch) -> None:
     second_scan = discover_anomalies(max_candidates=4, genre="ai_tech", exclude_titles=first_titles)
     second_titles = [c.title for c in second_scan]
     assert not (set(first_titles) & set(second_titles))
+
+
+def test_storyboard_sequences_strictly_sequential_and_themes_vary() -> None:
+    """Sequences have >=1.5s duration, non-overlapping cumulative start_frame, >=3 full_bleed/word_slam, and varied themes."""
+    c1 = TopicCandidate(
+        topic_id="topic_alpha_1",
+        genre="ai_tech",
+        title="Alpha Chip Bottleneck",
+        hook_angle="One machine controls AI",
+        statistical_summary="Summary 1",
+        anomaly_score=70.0,
+        viral_potential_score=88.0,
+        primary_metric_value=180.0,
+        primary_metric_unit="M",
+    )
+    c2 = TopicCandidate(
+        topic_id="topic_beta_2",
+        genre="geopolitics_macro",
+        title="Suez Chokepoint",
+        hook_angle="Shipping lanes reroute",
+        statistical_summary="Summary 2",
+        anomaly_score=75.0,
+        viral_potential_score=90.0,
+        primary_metric_value=40.0,
+        primary_metric_unit="%",
+    )
+    c3 = TopicCandidate(
+        topic_id="topic_gamma_3",
+        genre="business_strategy",
+        title="SaaS Margin Compression",
+        hook_angle="Seat pricing breaks",
+        statistical_summary="Summary 3",
+        anomaly_score=65.0,
+        viral_potential_score=84.0,
+        primary_metric_value=22.0,
+        primary_metric_unit="%",
+    )
+
+    sbs = [build_mock_storyboard(c, target_seconds=32, aspect_ratio="9:16") for c in (c1, c2, c3)]
+    assert len({sb.visual_theme for sb in sbs}) >= 2
+
+    for sb in sbs:
+        cursor = 0
+        for sc in sb.scenes:
+            assert sc.duration_frames >= 45  # >= 1.5s at 30fps
+            assert sc.start_frame == cursor
+            cursor += sc.duration_frames
+        assert sb.total_duration_frames == cursor
+        full_bleed_or_slam = sum(
+            1 for sc in sb.scenes if sc.layout_mode in ("full_bleed", "word_slam")
+        )
+        assert full_bleed_or_slam >= 3
+
+
+def test_audio_rejects_silent_track_when_not_mock_and_gtts_installed(monkeypatch, tmp_path: Path) -> None:
+    """audio.py must reject mean_volume <= -45 dB when mock_audio=False, and gTTS must be importable."""
+    import gtts  # noqa: F401
+    import pytest
+    from app.pipeline import audio as audio_mod
+
+    c = TopicCandidate(
+        topic_id="silent_check_001",
+        genre="ai_tech",
+        title="Silent Check",
+        hook_angle="Hook",
+        statistical_summary="Summary",
+        anomaly_score=50.0,
+        viral_potential_score=80.0,
+        primary_metric_value=10.0,
+    )
+    sb = build_mock_storyboard(c, target_seconds=20, aspect_ratio="9:16")
+
+    monkeypatch.setattr(audio_mod, "_RENDERER_PUBLIC_AUDIO", tmp_path)
+    monkeypatch.setattr(audio_mod, "_synthesize_edge_tts", lambda *_a, **_kw: True)
+
+    def fake_exists_and_size(*args, **kwargs):
+        return True
+
+    def fake_norm(_in: Path, out: Path) -> None:
+        out.write_bytes(b"ID3" + b"\x00" * 2048)
+
+    # Make raw_edge.mp3 > 1024 bytes via _synthesize_edge_tts
+    def fake_edge(_text: str, raw: Path) -> bool:
+        raw.write_bytes(b"ID3" + b"\x00" * 2048)
+        return True
+
+    monkeypatch.setattr(audio_mod, "_synthesize_edge_tts", fake_edge)
+    monkeypatch.setattr(audio_mod, "_normalize_to_lufs_mp3", fake_norm)
+    monkeypatch.setattr(audio_mod, "_measure_mean_volume_db", lambda _p: -65.0)
+
+    with pytest.raises(RuntimeError, match="silent"):
+        audio_mod.synthesize_and_align(sb, mock_audio=False)

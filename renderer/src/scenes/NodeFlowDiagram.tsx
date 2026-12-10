@@ -7,11 +7,12 @@ import {
   useVideoConfig,
 } from "remotion";
 import { evolvePath } from "@remotion/paths";
-import type { NodeFlowDiagramScene } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import type { NodeFlowDiagramScene, VisualTheme } from "../types/storyboard";
+import { COLORS, FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface NodeFlowDiagramProps {
   scene: NodeFlowDiagramScene;
+  visualTheme?: VisualTheme;
 }
 
 interface Point {
@@ -27,10 +28,14 @@ function cubicBezierPoint(p0: Point, p1: Point, p2: Point, p3: Point, t: number)
   };
 }
 
-export const NodeFlowDiagram: React.FC<NodeFlowDiagramProps> = ({ scene }) => {
+export const NodeFlowDiagram: React.FC<NodeFlowDiagramProps> = ({
+  scene,
+  visualTheme = "broadcast_doc",
+}) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, scene.accent_color);
 
   // 4-layer staggered choreography (0, 3, 6, 9)
   const layer0 = spring({ fps, frame, config: { damping: 14, stiffness: 185, mass: 0.7 } });
@@ -98,11 +103,11 @@ export const NodeFlowDiagram: React.FC<NodeFlowDiagramProps> = ({ scene }) => {
         </div>
         <h2
           style={{
-            fontFamily: FONTS.sans,
+            fontFamily: palette.fontHeading,
             fontWeight: 800,
             fontSize: isPortrait ? 48 : 50,
             lineHeight: 1.12,
-            color: COLORS.textPrimary,
+            color: palette.textPrimary,
             margin: 0,
             letterSpacing: "-0.02em",
             opacity: layer1,
@@ -130,9 +135,9 @@ export const NodeFlowDiagram: React.FC<NodeFlowDiagramProps> = ({ scene }) => {
       <div
         style={{
           borderRadius: 24,
-          backgroundColor: "#13161F",
-          border: `1.5px solid ${hexToRgba(scene.accent_color, 0.35)}`,
-          boxShadow: "0 24px 64px rgba(0,0,0,0.72)",
+          backgroundColor: palette.surface,
+          border: `1.5px solid ${hexToRgba(palette.accent, 0.35)}`,
+          boxShadow: palette.isLight ? "0 18px 44px rgba(0,0,0,0.12)" : "0 24px 64px rgba(0,0,0,0.72)",
           position: "relative",
           display: "flex",
           alignItems: "center",

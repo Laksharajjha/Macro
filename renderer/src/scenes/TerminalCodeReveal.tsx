@@ -7,19 +7,22 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Terminal } from "lucide-react";
-import type { TerminalCodeRevealScene } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import type { TerminalCodeRevealScene, VisualTheme } from "../types/storyboard";
+import { COLORS, FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface TerminalCodeRevealProps {
   scene: TerminalCodeRevealScene;
+  visualTheme?: VisualTheme;
 }
 
 export const TerminalCodeReveal: React.FC<TerminalCodeRevealProps> = ({
   scene,
+  visualTheme = "broadcast_doc",
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, scene.accent_color);
 
   // 4-layer staggered entrance (0, 3, 6)
   const layer0 = spring({ fps, frame, config: { damping: 14, stiffness: 185, mass: 0.7 } });

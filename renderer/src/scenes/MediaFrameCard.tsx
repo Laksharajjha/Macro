@@ -9,17 +9,26 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Camera } from "lucide-react";
-import type { MediaFrameCardScene } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import type { MediaFrameCardScene, VisualTheme } from "../types/storyboard";
+import { FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface MediaFrameCardProps {
   scene: MediaFrameCardScene;
+  visualTheme?: VisualTheme;
 }
 
-export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
+export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({
+  scene,
+  visualTheme = "broadcast_doc",
+}) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, scene.accent_color);
+  const isFullBleed =
+    scene.layout_mode === "full_bleed" ||
+    (scene.layout_mode === "auto" &&
+      (visualTheme === "broadcast_doc" || visualTheme === "kinetic_brutalist"));
 
   // 4-layer staggered choreography (0, 3, 6, 9)
   const layer0 = spring({ fps, frame, config: { damping: 13, stiffness: 190, mass: 0.75 } });
@@ -56,32 +65,40 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
 
   return (
     <AbsoluteFill
-      style={{
-        paddingTop: isPortrait ? 180 : 72,
-        paddingBottom: isPortrait ? 320 : 120,
-        paddingLeft: isPortrait ? 48 : 110,
-        paddingRight: isPortrait ? 48 : 110,
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        gap: 32,
-      }}
+      style={
+        isFullBleed
+          ? { padding: 0 }
+          : {
+              paddingTop: isPortrait ? 180 : 72,
+              paddingBottom: isPortrait ? 320 : 120,
+              paddingLeft: isPortrait ? 48 : 110,
+              paddingRight: isPortrait ? 48 : 110,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              gap: 32,
+            }
+      }
     >
       <div
         style={{
           position: "relative",
           width: "100%",
-          height: isPortrait ? 960 : 680,
-          borderRadius: 24,
+          height: isFullBleed ? "100%" : isPortrait ? 960 : 680,
+          borderRadius: isFullBleed ? 0 : 24,
           overflow: "hidden",
-          backgroundColor: "#13161F",
-          border: `1.5px solid ${hexToRgba(scene.accent_color, 0.45)}`,
-          boxShadow: "0 28px 72px rgba(0, 0, 0, 0.78)",
+          backgroundColor: palette.surface,
+          border: isFullBleed
+            ? "none"
+            : `1.5px solid ${hexToRgba(palette.accent, 0.45)}`,
+          boxShadow: isFullBleed ? "none" : "0 28px 72px rgba(0, 0, 0, 0.78)",
           opacity: interpolate(layer0, [0, 1], [0, 1]),
-          transform: `perspective(1200px) rotateX(${tiltX}deg) scale(${cardScale}) translate3d(0, 0, 0)`,
+          transform: isFullBleed
+            ? `scale(${interpolate(layer0, [0, 1], [1.04, 1])}) translate3d(0, 0, 0)`
+            : `perspective(1200px) rotateX(${tiltX}deg) scale(${cardScale}) translate3d(0, 0, 0)`,
           willChange: "transform, opacity",
           display: "flex",
-          flexDirection: isSplitDoc ? "column" : "row",
+          flexDirection: isSplitDoc && !isFullBleed ? "column" : "row",
         }}
       >
         {/* Photo Stage */}
@@ -152,17 +169,23 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
         {/* Sliding Lower-Third Editorial Chyron Bar */}
         <div
           style={{
-            position: isSplitDoc ? "relative" : "absolute",
-            left: isSplitDoc ? undefined : 0,
-            right: isSplitDoc ? undefined : 0,
-            bottom: isSplitDoc ? undefined : 0,
-            flex: isSplitDoc ? 1 : undefined,
-            padding: isPortrait ? "36px 36px 32px" : "40px 48px",
+            position: isSplitDoc && !isFullBleed ? "relative" : "absolute",
+            left: isSplitDoc && !isFullBleed ? undefined : 0,
+            right: isSplitDoc && !isFullBleed ? undefined : 0,
+            bottom: isSplitDoc && !isFullBleed ? undefined : 0,
+            flex: isSplitDoc && !isFullBleed ? 1 : undefined,
+            padding: isFullBleed
+              ? isPortrait
+                ? "40px 44px 310px"
+                : "40px 84px 120px"
+              : isPortrait
+              ? "36px 36px 32px"
+              : "40px 48px",
             display: "flex",
             flexDirection: "column",
             justifyContent: "flex-end",
             gap: 16,
-            backgroundColor: isSplitDoc ? "#111520" : "transparent",
+            backgroundColor: isSplitDoc && !isFullBleed ? palette.surfaceAlt : "transparent",
           }}
         >
           <div
@@ -200,7 +223,7 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
                 fontWeight: 800,
                 fontSize: isPortrait ? 44 : 50,
                 lineHeight: 1.12,
-                color: COLORS.textPrimary,
+                color: "#F8FAFC",
                 margin: 0,
                 letterSpacing: "-0.02em",
               }}
@@ -234,7 +257,7 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
                 gap: 8,
                 fontFamily: FONTS.mono,
                 fontSize: 16,
-                color: COLORS.textSecondary,
+                color: "#94A3B8",
                 opacity: layer3,
               }}
             >

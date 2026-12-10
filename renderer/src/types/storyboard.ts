@@ -34,6 +34,23 @@ export const MediaTreatmentSchema = z.enum([
 ]);
 export type MediaTreatment = z.infer<typeof MediaTreatmentSchema>;
 
+export const VisualThemeSchema = z.enum([
+  "archival_editorial",
+  "kinetic_brutalist",
+  "terminal_hud",
+  "broadcast_doc",
+]);
+export type VisualTheme = z.infer<typeof VisualThemeSchema>;
+
+export const LayoutModeSchema = z.enum([
+  "auto",
+  "full_bleed",
+  "split_screen",
+  "word_slam",
+  "card",
+]);
+export type LayoutMode = z.infer<typeof LayoutModeSchema>;
+
 export const WordTimestampSchema = z
   .object({
     word: z.string().min(1),
@@ -52,6 +69,7 @@ const baseSceneFields = {
   narration_segment: z.string(),
   sfx_cue: SfxCueSchema,
   transition_type: TransitionTypeSchema.default("whip-pan"),
+  layout_mode: LayoutModeSchema.default("auto"),
 };
 
 export const StatHeroSceneSchema = z.object({
@@ -317,6 +335,7 @@ export const VideoStoryboardSchema = z
     genre: z.string().default("markets"),
     hook_badge: z.string().default(""),
     loop_bridge_text: z.string().default(""),
+    visual_theme: VisualThemeSchema.default("broadcast_doc"),
     accent_color: AccentColorSchema.default("#2563EB"),
     aspect_ratio: AspectRatioSchema.default("16:9"),
     fps: z.number().int().min(1).default(30),
@@ -353,3 +372,30 @@ export const VideoStoryboardSchema = z
   });
 
 export type VideoStoryboard = z.infer<typeof VideoStoryboardSchema>;
+
+/**
+ * Enforce >= 1.5s per scene and strictly cumulative, non-overlapping start_frame offsets
+ * so scenes never stack at frame 0 even if upstream JSON omits or duplicates start_frame.
+ */
+export function normalizeSceneTimeline(
+  scenes: Scene[],
+  fps: number = 30
+): { scenes: Scene[]; totalDurationFrames: number } {
+  const safeFps = Math.max(1, fps || 30);
+  const minFrames = Math.max(45, Math.round(1.5 * safeFps));
+  let cursor = 0;
+  const normalized = scenes.map((sc) => {
+    const dur = Math.max(minFrames, Math.round(sc.duration_frames || minFrames));
+    const updated: Scene = {
+      ...sc,
+      start_frame: cursor,
+      duration_frames: dur,
+    };
+    cursor += dur;
+    return updated;
+  });
+  return {
+    scenes: normalized,
+    totalDurationFrames: Math.max(1, cursor),
+  };
+}

@@ -7,19 +7,22 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Globe, Newspaper } from "lucide-react";
-import type { NewspaperHighlightScene } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import type { NewspaperHighlightScene, VisualTheme } from "../types/storyboard";
+import { COLORS, FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface NewspaperHighlightProps {
   scene: NewspaperHighlightScene;
+  visualTheme?: VisualTheme;
 }
 
 export const NewspaperHighlight: React.FC<NewspaperHighlightProps> = ({
   scene,
+  visualTheme = "broadcast_doc",
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, scene.accent_color);
 
   // 4-layer staggered choreography (0, 3, 6, 9)
   const layer0 = spring({ fps, frame, config: { damping: 14, stiffness: 185, mass: 0.75 } });
@@ -156,8 +159,8 @@ export const NewspaperHighlight: React.FC<NewspaperHighlightProps> = ({
             position: "absolute",
             inset: 0,
             borderRadius: 24,
-            backgroundColor: "#10131C",
-            border: "1px solid rgba(255,255,255,0.06)",
+            backgroundColor: palette.surfaceAlt,
+            border: `1px solid ${palette.border}`,
             transform: "translate(16px, 18px) rotate(2deg)",
           }}
         />
@@ -167,9 +170,9 @@ export const NewspaperHighlight: React.FC<NewspaperHighlightProps> = ({
           style={{
             position: "relative",
             borderRadius: 24,
-            backgroundColor: "#13161F",
-            border: `2px solid ${hexToRgba(scene.accent_color, 0.5)}`,
-            boxShadow: "0 28px 72px rgba(0, 0, 0, 0.78)",
+            backgroundColor: palette.surface,
+            border: `2px solid ${hexToRgba(palette.accent, 0.5)}`,
+            boxShadow: palette.isLight ? "0 20px 48px rgba(0, 0, 0, 0.14)" : "0 28px 72px rgba(0, 0, 0, 0.78)",
             padding: isPortrait ? "52px 42px" : "56px 64px",
             display: "flex",
             flexDirection: "column",

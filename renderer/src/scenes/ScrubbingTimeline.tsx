@@ -6,12 +6,13 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import type { ScrubbingTimelineScene, WordTimestamp } from "../types/storyboard";
-import { COLORS, FONTS, hexToRgba } from "../theme";
+import type { ScrubbingTimelineScene, VisualTheme, WordTimestamp } from "../types/storyboard";
+import { COLORS, FONTS, getThemePalette, hexToRgba } from "../theme";
 
 interface ScrubbingTimelineProps {
   scene: ScrubbingTimelineScene;
   wordTimestamps: WordTimestamp[];
+  visualTheme?: VisualTheme;
 }
 
 function normalizeToken(value: string): string {
@@ -21,10 +22,12 @@ function normalizeToken(value: string): string {
 export const ScrubbingTimeline: React.FC<ScrubbingTimelineProps> = ({
   scene,
   wordTimestamps,
+  visualTheme = "broadcast_doc",
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
+  const palette = getThemePalette(visualTheme, scene.accent_color);
 
   // 4-layer staggered entrance (0, 3, 6)
   const layer0 = spring({ fps, frame, config: { damping: 14, stiffness: 185, mass: 0.7 } });
@@ -195,7 +198,7 @@ export const ScrubbingTimeline: React.FC<ScrubbingTimelineProps> = ({
                 flex: isPortrait ? undefined : 1,
                 minHeight: isPortrait ? 200 : 280,
                 borderRadius: 22,
-                backgroundColor: isActive ? "#171D2B" : "#121620",
+                backgroundColor: isActive ? palette.surface : palette.surfaceAlt,
                 border: `2px solid ${
                   isActive ? evColor : hexToRgba(evColor, 0.35)
                 }`,
