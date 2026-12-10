@@ -17,6 +17,7 @@ import {
 } from "../types/storyboard";
 import { COLORS, getThemePalette, hexToRgba } from "../theme";
 import { DarkCanvasBackground } from "../components/DarkCanvasBackground";
+import { TactileStudioBackdrop } from "../components/TactileStudio";
 import {
   AudioSpectrumBar,
   TopHookBanner,
@@ -38,6 +39,11 @@ import { NewspaperHighlight } from "../scenes/NewspaperHighlight";
 import { ScrubbingTimeline } from "../scenes/ScrubbingTimeline";
 import { TerminalCodeReveal } from "../scenes/TerminalCodeReveal";
 import { KineticQuoteCard } from "../scenes/KineticQuoteCard";
+import { TactileExplainerScene } from "../scenes/TactileExplainerScene";
+import { BezelHeroScene } from "../scenes/BezelHeroScene";
+import { MedallionVersusScene } from "../scenes/MedallionVersusScene";
+import { EditorialStatSlam } from "../scenes/EditorialStatSlam";
+import { FullBleedDocumentCut } from "../scenes/FullBleedDocumentCut";
 
 function resolveMediaSrc(path: string): string {
   if (
@@ -70,6 +76,11 @@ function getSceneAccent(
     case "ScrubbingTimeline":
     case "TerminalCodeReveal":
     case "KineticQuoteCard":
+    case "TactileExplainerScene":
+    case "BezelHeroScene":
+    case "MedallionVersusScene":
+    case "EditorialStatSlam":
+    case "FullBleedDocumentCut":
       return scene.accent_color || fallback;
     case "headline_callout":
     case "split_comparison":
@@ -113,6 +124,16 @@ const SceneRenderer: React.FC<{
       return <TerminalCodeReveal scene={scene} visualTheme={visualTheme} />;
     case "KineticQuoteCard":
       return <KineticQuoteCard scene={scene} visualTheme={visualTheme} />;
+    case "TactileExplainerScene":
+      return <TactileExplainerScene scene={scene} />;
+    case "BezelHeroScene":
+      return <BezelHeroScene scene={scene} />;
+    case "MedallionVersusScene":
+      return <MedallionVersusScene scene={scene} />;
+    case "EditorialStatSlam":
+      return <EditorialStatSlam scene={scene} />;
+    case "FullBleedDocumentCut":
+      return <FullBleedDocumentCut scene={scene} />;
     case "stat_hero":
       return <StatHeroScene scene={scene} wordTimestamps={wordTimestamps} />;
     case "line_chart":
@@ -170,13 +191,19 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
     bgm_path && bgm_path.trim().length > 0 ? bgm_path : "/sfx/ambient_bed.wav"
   );
 
+  const isTactileStudio = visual_theme === "tactile_studio";
+
   return (
     <AbsoluteFill style={{ backgroundColor: palette.bg }}>
-      {/* Multi-layered 2.5D parallax HUD & theme backdrop */}
-      <DarkCanvasBackground
-        accentColor={activeAccent}
-        visualTheme={visual_theme}
-      />
+      {/* Multi-layered 2.5D parallax HUD & theme backdrop (or clean Tactile Studio canvas) */}
+      {isTactileStudio ? (
+        <TactileStudioBackdrop watermark="EPXLAIN" />
+      ) : (
+        <DarkCanvasBackground
+          accentColor={activeAccent}
+          visualTheme={visual_theme}
+        />
+      )}
 
       {/* Background music loop */}
       <Loop durationInFrames={fps * 10}>

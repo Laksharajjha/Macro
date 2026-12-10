@@ -19,7 +19,13 @@ ComparisonWinner = Literal["left", "right", "neutral"]
 AspectRatio = Literal["16:9", "9:16"]
 TransitionType = Literal["zoom-in", "slide-up", "whip-pan", "cross-fade"]
 MediaTreatment = Literal["editorial_duotone", "full_bleed_ken_burns", "split_doc_card"]
-VisualTheme = Literal["archival_editorial", "kinetic_brutalist", "terminal_hud", "broadcast_doc"]
+VisualTheme = Literal[
+    "tactile_studio",
+    "archival_editorial",
+    "kinetic_brutalist",
+    "terminal_hud",
+    "broadcast_doc",
+]
 LayoutMode = Literal["auto", "full_bleed", "split_screen", "word_slam", "card"]
 
 
@@ -341,6 +347,83 @@ class KineticQuoteCardScene(BaseScene):
     accent_color: AccentColor = "#2563EB"
 
 
+# --- Tactile Studio (@InsiderForce Aesthetic) Beat Components ---
+
+
+class MedallionItem(BaseModel):
+    """Circular 3D glossy brand/entity medallion badge."""
+
+    label: str = ""
+    monogram: str = ""
+    bg_color: str = "#141416"
+    icon_query: str = ""
+    local_path: str = ""
+
+
+class TactileExplainerScene(BaseScene):
+    """3-zone vertical composition: Top Bezel Frame -> Middle Medallions -> Bottom Editorial Text."""
+
+    scene_type: Literal["TactileExplainerScene"] = "TactileExplainerScene"
+    bezel_title: str = ""
+    bezel_subtitle: str = ""
+    bezel_lines: list[str] = Field(default_factory=list)
+    image_query: str = ""
+    local_path: str = ""
+    medallions: list[MedallionItem] = Field(default_factory=list)
+    editorial_text: str = ""
+    highlight_words: list[str] = Field(default_factory=list)
+    accent_color: AccentColor = "#2563EB"
+
+
+class BezelHeroScene(BaseScene):
+    """Large 3D white-bezeled UI or photo showcase with editorial kinetic typography."""
+
+    scene_type: Literal["BezelHeroScene"] = "BezelHeroScene"
+    bezel_title: str = ""
+    bezel_lines: list[str] = Field(default_factory=list)
+    image_query: str = ""
+    local_path: str = ""
+    editorial_text: str = ""
+    highlight_words: list[str] = Field(default_factory=list)
+    accent_color: AccentColor = "#2563EB"
+
+
+class MedallionVersusScene(BaseScene):
+    """Two glossy 3D circular medallions with spring bounce and editorial comparison."""
+
+    scene_type: Literal["MedallionVersusScene"] = "MedallionVersusScene"
+    medallions: list[MedallionItem] = Field(default_factory=list)
+    editorial_text: str = ""
+    highlight_words: list[str] = Field(default_factory=list)
+    badge_label: str = "VS"
+    accent_color: AccentColor = "#2563EB"
+
+
+class EditorialStatSlam(BaseScene):
+    """Giant tactile kinetic stat on studio canvas with editorial sentence."""
+
+    scene_type: Literal["EditorialStatSlam"] = "EditorialStatSlam"
+    eyebrow: str = ""
+    stat_value: float = 0.0
+    prefix: str = ""
+    suffix: str = ""
+    editorial_text: str = ""
+    highlight_words: list[str] = Field(default_factory=list)
+    accent_color: AccentColor = "#2563EB"
+
+
+class FullBleedDocumentCut(BaseScene):
+    """Clean archival/editorial document cut on off-white studio canvas with highlighter sweep."""
+
+    scene_type: Literal["FullBleedDocumentCut"] = "FullBleedDocumentCut"
+    source_name: str = "EPXLAIN"
+    date_label: str = "BRIEF"
+    headline_text: str = ""
+    highlight_phrase: str = ""
+    editorial_note: str = ""
+    accent_color: AccentColor = "#2563EB"
+
+
 Scene = Annotated[
     Union[
         StatHeroScene,
@@ -358,6 +441,11 @@ Scene = Annotated[
         ScrubbingTimelineScene,
         TerminalCodeRevealScene,
         KineticQuoteCardScene,
+        TactileExplainerScene,
+        BezelHeroScene,
+        MedallionVersusScene,
+        EditorialStatSlam,
+        FullBleedDocumentCut,
     ],
     Field(discriminator="scene_type"),
 ]

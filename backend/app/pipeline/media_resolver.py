@@ -6,9 +6,12 @@ import logging
 from pathlib import Path
 
 from app.schemas.storyboard import (
+    BezelHeroScene,
     KineticQuoteCardScene,
     MediaFrameCardScene,
+    MedallionVersusScene,
     Scene,
+    TactileExplainerScene,
     VideoStoryboard,
 )
 from app.services.media_fetcher import fetch_beat_image
@@ -56,6 +59,26 @@ def resolve_storyboard_media(storyboard: VideoStoryboard, job_id: str) -> VideoS
                         accent_color=scene.accent_color,
                     )
                 )
+        elif isinstance(scene, (TactileExplainerScene, BezelHeroScene)):
+            if scene.image_query.strip():
+                result = fetch_beat_image(scene.image_query, dest_dir)
+                if result and Path(result["local_path"]).exists():
+                    filename = Path(result["local_path"]).name
+                    scene.local_path = f"assets/{clean_job_id}/{filename}"
+            if isinstance(scene, TactileExplainerScene):
+                for med in scene.medallions:
+                    if med.icon_query.strip():
+                        m_res = fetch_beat_image(med.icon_query, dest_dir)
+                        if m_res and Path(m_res["local_path"]).exists():
+                            med.local_path = f"assets/{clean_job_id}/{Path(m_res['local_path']).name}"
+            updated_scenes.append(scene)
+        elif isinstance(scene, MedallionVersusScene):
+            for med in scene.medallions:
+                if med.icon_query.strip():
+                    m_res = fetch_beat_image(med.icon_query, dest_dir)
+                    if m_res and Path(m_res["local_path"]).exists():
+                        med.local_path = f"assets/{clean_job_id}/{Path(m_res['local_path']).name}"
+            updated_scenes.append(scene)
         else:
             updated_scenes.append(scene)
 

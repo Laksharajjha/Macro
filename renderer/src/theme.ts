@@ -64,6 +64,18 @@ export function getThemePalette(
   accentColor: string
 ): ThemePalette {
   switch (visualTheme) {
+    case "tactile_studio":
+      return {
+        bg: "#F4F4F6",
+        surface: "#FFFFFF",
+        surfaceAlt: "#EFEFF2",
+        textPrimary: "#1D1D1F",
+        textSecondary: "#52525B",
+        border: "rgba(0, 0, 0, 0.08)",
+        isLight: true,
+        fontHeading: FONTS.sans,
+        accent: accentColor,
+      };
     case "archival_editorial":
       return {
         bg: "#F4EFE6",

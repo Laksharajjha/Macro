@@ -35,6 +35,7 @@ export const MediaTreatmentSchema = z.enum([
 export type MediaTreatment = z.infer<typeof MediaTreatmentSchema>;
 
 export const VisualThemeSchema = z.enum([
+  "tactile_studio",
   "archival_editorial",
   "kinetic_brutalist",
   "terminal_hud",
@@ -307,6 +308,79 @@ export const KineticQuoteCardSceneSchema = z.object({
 });
 export type KineticQuoteCardScene = z.infer<typeof KineticQuoteCardSceneSchema>;
 
+export const MedallionItemSchema = z.object({
+  label: z.string().default(""),
+  monogram: z.string().default(""),
+  bg_color: z.string().default("#141416"),
+  icon_query: z.string().default(""),
+  local_path: z.string().default(""),
+});
+export type MedallionItem = z.infer<typeof MedallionItemSchema>;
+
+export const TactileExplainerSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("TactileExplainerScene"),
+  bezel_title: z.string().default(""),
+  bezel_subtitle: z.string().default(""),
+  bezel_lines: z.array(z.string()).default([]),
+  image_query: z.string().default(""),
+  local_path: z.string().default(""),
+  medallions: z.array(MedallionItemSchema).default([]),
+  editorial_text: z.string().default(""),
+  highlight_words: z.array(z.string()).default([]),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type TactileExplainerScene = z.infer<typeof TactileExplainerSceneSchema>;
+
+export const BezelHeroSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("BezelHeroScene"),
+  bezel_title: z.string().default(""),
+  bezel_lines: z.array(z.string()).default([]),
+  image_query: z.string().default(""),
+  local_path: z.string().default(""),
+  editorial_text: z.string().default(""),
+  highlight_words: z.array(z.string()).default([]),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type BezelHeroScene = z.infer<typeof BezelHeroSceneSchema>;
+
+export const MedallionVersusSceneSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("MedallionVersusScene"),
+  medallions: z.array(MedallionItemSchema).default([]),
+  editorial_text: z.string().default(""),
+  highlight_words: z.array(z.string()).default([]),
+  badge_label: z.string().default("VS"),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type MedallionVersusScene = z.infer<typeof MedallionVersusSceneSchema>;
+
+export const EditorialStatSlamSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("EditorialStatSlam"),
+  eyebrow: z.string().default(""),
+  stat_value: z.number().default(0),
+  prefix: z.string().default(""),
+  suffix: z.string().default(""),
+  editorial_text: z.string().default(""),
+  highlight_words: z.array(z.string()).default([]),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type EditorialStatSlam = z.infer<typeof EditorialStatSlamSchema>;
+
+export const FullBleedDocumentCutSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("FullBleedDocumentCut"),
+  source_name: z.string().default("EPXLAIN"),
+  date_label: z.string().default("BRIEF"),
+  headline_text: z.string().default(""),
+  highlight_phrase: z.string().default(""),
+  editorial_note: z.string().default(""),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type FullBleedDocumentCut = z.infer<typeof FullBleedDocumentCutSchema>;
+
 export const SceneSchema = z.discriminatedUnion("scene_type", [
   StatHeroSceneSchema,
   LineChartSceneSchema,
@@ -323,6 +397,11 @@ export const SceneSchema = z.discriminatedUnion("scene_type", [
   ScrubbingTimelineSceneSchema,
   TerminalCodeRevealSceneSchema,
   KineticQuoteCardSceneSchema,
+  TactileExplainerSceneSchema,
+  BezelHeroSceneSchema,
+  MedallionVersusSceneSchema,
+  EditorialStatSlamSchema,
+  FullBleedDocumentCutSchema,
 ]);
 export type Scene = z.infer<typeof SceneSchema>;
 

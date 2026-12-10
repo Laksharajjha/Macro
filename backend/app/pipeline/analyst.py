@@ -16,19 +16,24 @@ from app.pipeline.scout import MarketSeries, TopicCandidate
 from app.schemas.storyboard import (
     AccentColor,
     AspectRatio,
+    BezelHeroScene,
     ComparisonRow,
+    EditorialStatSlam,
     EntityFlowEdge,
     EntityFlowNode,
+    FullBleedDocumentCut,
     KineticQuoteCardScene,
     KineticStatHeroScene,
     LineChartDataPoint,
     MediaFrameCardScene,
+    MedallionVersusScene,
     NewspaperHighlightScene,
     NodeFlowDiagramScene,
     Scene,
     ScrubbingTimelineScene,
     ScrubMilestone,
     SplitVersusClashScene,
+    TactileExplainerScene,
     TerminalCodeRevealScene,
     TerminalLine,
     TransitionType,
@@ -60,6 +65,7 @@ TRANSITION_ROTATION: tuple[TransitionType, ...] = (
 )
 
 VISUAL_THEMES: tuple[VisualTheme, ...] = (
+    "tactile_studio",
     "broadcast_doc",
     "archival_editorial",
     "kinetic_brutalist",
@@ -72,20 +78,26 @@ ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for EPXLAIN, a h
 - geopolitics_macro (Geopolitics & Global Economy) -> accent_color: "#F59E0B" (amber)
 
 Select ONE `visual_theme` matching the story's vibe (DO NOT always pick the same theme):
+- "tactile_studio": Soft off-white (#F4F4F6) studio canvas, 3D white-bezeled UI/photo mockups, circular 3D medallions, and large 62px editorial typography (@InsiderForce style—ideal for AI products, software, business plays, and comparisons).
 - "archival_editorial": Warm newsprint (#F4EFE6), deep ink (#141413), crimson/amber highlighter strokes (best for history, policy, geopolitics, investigations).
 - "kinetic_brutalist": Pure pitch black (#000000) + stark white giant full-screen typography with zero rounded card boxes (best for shocking stats, market crashes, bold claims).
 - "terminal_hud": Deep obsidian (#090D16) + crisp cyan/emerald technical schematics and telemetry (best for AI infra, silicon, code, quant flows).
 - "broadcast_doc": Full-bleed edge-to-edge photo documentary with lower-third chyrons and rapid 2.2-3.5s cuts (best for real-world hardware, companies, energy, physical supply chains).
 
-Build a strict JSON VideoStoryboard using the 8 modular visual components:
-1. "MediaFrameCard": Real editorial photo (`query`: concrete, searchable noun phrase like "ASML EUV lithography machine" or "Nvidia Jensen Huang", NEVER vague abstract phrases; `headline`, `sublabel`, `treatment`: "editorial_duotone" | "full_bleed_ken_burns" | "split_doc_card").
-2. "KineticStatHero": Giant animated stat (`headline`, `sublabel`, `target_value`, `prefix`, `suffix`, `delta_badge`, `trigger_word`).
-3. "SplitVersusClash": Head-to-head comparison (`title`, `left_header`, `right_header`, `rows`).
-4. "NodeFlowDiagram": 3-5 connected supply-chain/money-flow nodes (`title`, `subtitle`, `nodes`, `edges` using `"from"`).
-5. "NewspaperHighlight": Document/headline snippet (`source_name`, `date_label`, `headline_text`, `highlight_phrase`, `url_domain`).
-6. "ScrubbingTimeline": Milestone rail (`title`, `events`: `date`, `headline`, `description`, `impact_label`, `is_negative`).
-7. "TerminalCodeReveal": Console/blueprint step reveal (`title`, `subtitle`, `lines`: `prefix`, `code`, `highlight`).
-8. "KineticQuoteCard": Bold editorial statement (`quote_text`, `attribution`, `sublabel`).
+Build a strict JSON VideoStoryboard using the modular visual components:
+1. "TactileExplainerScene": 3-zone vertical composition (Top 3D white bezel `bezel_title`/`bezel_lines` or `image_query` -> Middle `medallions` (`label`, `monogram`, `bg_color`, `icon_query`) -> Bottom `editorial_text` + `highlight_words`).
+2. "BezelHeroScene": Large 3D white-bezeled UI/photo showcase (`bezel_title`, `bezel_lines` or `image_query`, `editorial_text`, `highlight_words`).
+3. "MedallionVersusScene": Two glossy 3D circular medallions (`medallions` with 2 items, `badge_label`, `editorial_text`, `highlight_words`).
+4. "EditorialStatSlam": Giant studio stat (`eyebrow`, `stat_value`, `prefix`, `suffix`, `editorial_text`, `highlight_words`).
+5. "FullBleedDocumentCut": Clean archival/editorial document cut (`source_name`, `date_label`, `headline_text`, `highlight_phrase`, `editorial_note`).
+6. "MediaFrameCard": Real editorial photo (`query`: concrete, searchable noun phrase like "ASML EUV lithography machine" or "Nvidia Jensen Huang", NEVER vague abstract phrases; `headline`, `sublabel`, `treatment`: "editorial_duotone" | "full_bleed_ken_burns" | "split_doc_card").
+7. "KineticStatHero": Giant animated stat (`headline`, `sublabel`, `target_value`, `prefix`, `suffix`, `delta_badge`, `trigger_word`).
+8. "SplitVersusClash": Head-to-head comparison (`title`, `left_header`, `right_header`, `rows`).
+9. "NodeFlowDiagram": 3-5 connected supply-chain/money-flow nodes (`title`, `subtitle`, `nodes`, `edges` using `"from"`).
+10. "NewspaperHighlight": Document/headline snippet (`source_name`, `date_label`, `headline_text`, `highlight_phrase`, `url_domain`).
+11. "ScrubbingTimeline": Milestone rail (`title`, `events`: `date`, `headline`, `description`, `impact_label`, `is_negative`).
+12. "TerminalCodeReveal": Console/blueprint step reveal (`title`, `subtitle`, `lines`: `prefix`, `code`, `highlight`).
+13. "KineticQuoteCard": Bold editorial statement (`quote_text`, `attribution`, `sublabel`).
 
 Each scene can also specify `layout_mode`: "auto" | "full_bleed" | "split_screen" | "word_slam" | "card".
 
@@ -323,6 +335,12 @@ def sanitize_scene_props(scene: Scene, fallback_title: str = "KEY SIGNAL") -> Sc
     elif isinstance(scene, KineticQuoteCardScene):
         if not scene.quote_text.strip():
             scene.quote_text = narration or fallback_title
+    elif isinstance(scene, (TactileExplainerScene, BezelHeroScene, MedallionVersusScene, EditorialStatSlam)):
+        if not scene.editorial_text.strip():
+            scene.editorial_text = narration or fallback_title
+    elif isinstance(scene, FullBleedDocumentCut):
+        if not scene.headline_text.strip():
+            scene.headline_text = narration[:90] or fallback_title
 
     return scene
 
