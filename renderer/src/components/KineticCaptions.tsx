@@ -1,10 +1,11 @@
 import React, { useMemo } from "react";
-import { spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import type { WordTimestamp } from "../types/storyboard";
 import { COLORS, FONTS, hexToRgba } from "../theme";
 
 interface KineticCaptionsProps {
   wordTimestamps: WordTimestamp[];
+  accentColor?: string;
 }
 
 const NEGATIVE_KEYWORDS = new Set([
@@ -47,6 +48,7 @@ function isNegativeToken(word: string): boolean {
 
 export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
   wordTimestamps,
+  accentColor = COLORS.cyan,
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -77,25 +79,25 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
   const chunkStartFrame = Math.round((activeChunk[0].start_ms / 1000) * fps);
   const localChunkFrame = Math.max(0, frame - chunkStartFrame);
 
-  // Spring scale bounce: 0.85 -> 1.05 -> 1.0
   const popSpring = spring({
     fps,
     frame: localChunkFrame,
-    config: { damping: 10, stiffness: 220, mass: 0.55 },
+    config: { damping: 11, stiffness: 220, mass: 0.55 },
   });
-  const chunkScale = 0.85 + 0.15 * popSpring;
+  const chunkScale = 0.86 + 0.14 * popSpring;
+  const chunkBounceY = interpolate(popSpring, [0, 1], [12, 0]);
 
   return (
     <div
       style={{
         position: "absolute",
-        bottom: isPortrait ? 136 : 48,
+        bottom: isPortrait ? 140 : 48,
         left: 0,
         right: 0,
         display: "flex",
         justifyContent: "center",
-        paddingLeft: 32,
-        paddingRight: 32,
+        paddingLeft: 28,
+        paddingRight: 28,
         pointerEvents: "none",
         zIndex: 30,
       }}
@@ -106,15 +108,14 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "center",
-          gap: isPortrait ? 12 : 14,
-          maxWidth: isPortrait ? "92%" : "82%",
-          padding: isPortrait ? "14px 28px" : "12px 30px",
-          borderRadius: 999,
-          backgroundColor: "rgba(10, 14, 23, 0.92)",
-          border: "1px solid rgba(255, 255, 255, 0.12)",
-          boxShadow:
-            "0 20px 48px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
-          transform: `scale(${chunkScale}) translateZ(0)`,
+          gap: isPortrait ? 10 : 12,
+          maxWidth: isPortrait ? "94%" : "82%",
+          padding: isPortrait ? "14px 24px" : "12px 28px",
+          borderRadius: 24,
+          backgroundColor: "rgba(11, 13, 20, 0.94)",
+          border: `1.5px solid ${hexToRgba(accentColor, 0.35)}`,
+          boxShadow: "0 18px 42px rgba(0, 0, 0, 0.85)",
+          transform: `translate3d(0, ${chunkBounceY}px, 0) scale(${chunkScale})`,
           willChange: "transform, opacity",
         }}
       >
@@ -122,22 +123,35 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
           const isActive =
             currentMs >= wt.start_ms && currentMs <= wt.end_ms + 50;
           const isNeg = isNegativeToken(wt.word);
-          const highlightColor = isNeg ? COLORS.crimson : COLORS.cyan;
+          const pillColor = isNeg ? COLORS.crimson : accentColor;
+
+          const wordStartFrame = Math.round((wt.start_ms / 1000) * fps);
+          const wordLocalFrame = Math.max(0, frame - wordStartFrame);
+          const wordPop = isActive
+            ? spring({
+                fps,
+                frame: wordLocalFrame,
+                config: { damping: 10, stiffness: 260, mass: 0.5 },
+              })
+            : 0;
+          const wordScale = isActive ? 1.0 + 0.12 * wordPop : 1.0;
+          const wordLiftY = isActive ? -3 * wordPop : 0;
 
           return (
             <span
               key={`${wt.start_ms}-${idx}`}
               style={{
                 fontFamily: FONTS.sans,
-                fontWeight: 800,
-                fontSize: isPortrait ? 36 : 32,
+                fontWeight: 900,
+                fontSize: isPortrait ? 37 : 33,
                 letterSpacing: "-0.015em",
-                color: isActive ? highlightColor : COLORS.textPrimary,
-                textShadow: isActive
-                  ? `0 0 22px ${hexToRgba(highlightColor, 0.65)}`
-                  : "0 2px 6px rgba(0,0,0,0.65)",
-                transform: isActive ? "scale(1.06)" : "scale(1)",
+                padding: isActive ? "4px 14px" : "4px 6px",
+                borderRadius: 12,
+                backgroundColor: isActive ? pillColor : "transparent",
+                color: isActive ? "#0B0B0B" : COLORS.textPrimary,
+                transform: `translate3d(0, ${wordLiftY}px, 0) scale(${wordScale})`,
                 display: "inline-block",
+                willChange: "transform",
               }}
             >
               {wt.word}

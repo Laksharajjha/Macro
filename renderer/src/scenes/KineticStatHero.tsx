@@ -50,22 +50,42 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
     return local >= 0 && local < scene.duration_frames - 8 ? local : 6;
   }, [scene.trigger_word, scene.start_frame, scene.duration_frames, wordTimestamps, fps]);
 
-  const cardSpring = spring({
-    fps,
-    frame,
-    config: { damping: 14, stiffness: 160, mass: 0.75 },
-  });
+  // 4-layer staggered entrance choreography (0, 3, 6, 9 frame offsets)
+  const layer0 = spring({ fps, frame, config: { damping: 14, stiffness: 185, mass: 0.7 } });
+  const layer1 = spring({ fps, frame: Math.max(0, frame - 3), config: { damping: 13, stiffness: 195, mass: 0.7 } });
+  const layer2 = spring({ fps, frame: Math.max(0, frame - 6), config: { damping: 12, stiffness: 205, mass: 0.75 } });
+  const layer3 = spring({ fps, frame: Math.max(0, frame - 9), config: { damping: 14, stiffness: 185, mass: 0.7 } });
 
-  const countProgress = spring({
-    fps,
-    frame: Math.max(0, frame - triggerFrame),
-    config: { damping: 14, stiffness: 130, mass: 0.75 },
-  });
-
-  const currentVal = interpolate(countProgress, [0, 1], [0, scene.target_value], {
+  // Odometer roll-up
+  const rollDuration = Math.max(14, Math.min(28, Math.round(scene.duration_frames * 0.45)));
+  const rollEnd = triggerFrame + rollDuration;
+  const rollProgress = interpolate(frame, [triggerFrame, rollEnd], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+  // Ease out cubic for snappy slot-machine deceleration
+  const easedRoll = 1 - Math.pow(1 - rollProgress, 3);
+  const currentVal = interpolate(easedRoll, [0, 1], [0, scene.target_value]);
+
+  // Impact shockwave ring when the final number locks in
+  const lockFrame = Math.max(0, frame - rollEnd);
+  const shockScale = interpolate(lockFrame, [0, 18], [0.65, 1.85], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const shockOpacity = interpolate(lockFrame, [0, 4, 18], [0, 0.75, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  // Radial SVG ring + mini sparkline dash animation
+  const ringRadius = isPortrait ? 136 : 148;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - easedRoll * 0.82);
+
+  const sparkPath = "M 10 56 L 65 48 L 118 52 L 175 34 L 230 39 L 290 14 L 350 8";
+  const sparkLen = 390;
+  const sparkOffset = sparkLen * (1 - easedRoll);
 
   return (
     <AbsoluteFill
@@ -83,27 +103,26 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
     >
       <div
         style={{
+          position: "relative",
           width: "100%",
           maxWidth: isPortrait ? 984 : 1280,
           borderRadius: 28,
           backgroundColor: "#13161F",
           border: `2px solid ${hexToRgba(scene.accent_color, 0.55)}`,
-          boxShadow: `0 28px 72px rgba(0, 0, 0, 0.78), 0 0 44px ${hexToRgba(
-            scene.accent_color,
-            0.18
-          )}`,
-          padding: isPortrait ? "72px 44px" : "72px 84px",
+          boxShadow: "0 28px 72px rgba(0, 0, 0, 0.78)",
+          padding: isPortrait ? "64px 42px" : "68px 84px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           textAlign: "center",
-          gap: 28,
-          opacity: interpolate(cardSpring, [0, 1], [0, 1]),
-          transform: `scale(${interpolate(cardSpring, [0, 1], [0.9, 1])}) translateZ(0)`,
+          gap: 26,
+          overflow: "hidden",
+          opacity: interpolate(layer0, [0, 1], [0, 1]),
+          transform: `scale(${interpolate(layer0, [0, 1], [0.92, 1])}) translate3d(0, 0, 0)`,
           willChange: "transform, opacity",
         }}
       >
-        {/* Delta Badge */}
+        {/* Layer 1: Category / Delta Pill */}
         <div
           style={{
             display: "inline-flex",
@@ -119,13 +138,15 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
             color: scene.accent_color,
             letterSpacing: "0.08em",
             textTransform: "uppercase",
+            opacity: layer0,
+            transform: `translate3d(0, ${interpolate(layer0, [0, 1], [-18, 0])}px, 0)`,
           }}
         >
           <TrendingUp size={20} color={scene.accent_color} />
           <span>{scene.delta_badge || "KEY SIGNAL"}</span>
         </div>
 
-        {/* Scene Title */}
+        {/* Layer 2: Scene Title */}
         <h2
           style={{
             fontFamily: FONTS.sans,
@@ -135,31 +156,108 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
             color: COLORS.textPrimary,
             margin: 0,
             letterSpacing: "-0.02em",
+            opacity: layer1,
+            transform: `translate3d(0, ${interpolate(layer1, [0, 1], [22, 0])}px, 0)`,
           }}
         >
           {scene.headline}
         </h2>
 
-        {/* Giant Primary Stat (120px+) */}
+        {/* Layer 3: Radial Ring + Shockwave + Odometer Hero Number */}
         <div
           style={{
-            fontFamily: FONTS.mono,
-            fontWeight: 700,
-            fontSize: isPortrait ? 136 : 150,
-            lineHeight: 1.0,
-            color: scene.accent_color,
-            letterSpacing: "-0.04em",
-            fontVariantNumeric: "tabular-nums",
-            textShadow: `0 0 36px ${hexToRgba(scene.accent_color, 0.45)}`,
-            transform: `scale(${0.92 + 0.08 * countProgress})`,
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            minHeight: isPortrait ? 290 : 310,
+            width: "100%",
+            opacity: layer2,
+            transform: `scale(${interpolate(layer2, [0, 1], [0.85, 1])}) translate3d(0, 0, 0)`,
           }}
         >
-          {scene.prefix}
-          {formatStat(currentVal, scene.target_value)}
-          {scene.suffix}
+          {/* SVG Radial Progress Ring */}
+          <svg
+            width={ringRadius * 2 + 40}
+            height={ringRadius * 2 + 40}
+            style={{ position: "absolute", pointerEvents: "none" }}
+          >
+            <circle
+              cx={ringRadius + 20}
+              cy={ringRadius + 20}
+              r={ringRadius}
+              fill="none"
+              stroke="rgba(255,255,255,0.06)"
+              strokeWidth="8"
+            />
+            <circle
+              cx={ringRadius + 20}
+              cy={ringRadius + 20}
+              r={ringRadius}
+              fill="none"
+              stroke={scene.accent_color}
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+              transform={`rotate(-90 ${ringRadius + 20} ${ringRadius + 20})`}
+            />
+          </svg>
+
+          {/* Impact Shockwave Ring on Lock-in */}
+          <div
+            style={{
+              position: "absolute",
+              width: ringRadius * 2,
+              height: ringRadius * 2,
+              borderRadius: "50%",
+              border: `4px solid ${scene.accent_color}`,
+              opacity: shockOpacity,
+              transform: `scale(${shockScale}) translate3d(0, 0, 0)`,
+              pointerEvents: "none",
+            }}
+          />
+
+          <div
+            style={{
+              position: "relative",
+              fontFamily: FONTS.mono,
+              fontWeight: 800,
+              fontSize: isPortrait ? 132 : 148,
+              lineHeight: 1.0,
+              color: scene.accent_color,
+              letterSpacing: "-0.04em",
+              fontVariantNumeric: "tabular-nums",
+              transform: `scale(${lockFrame > 0 && lockFrame < 6 ? 1.06 : 1})`,
+            }}
+          >
+            {scene.prefix}
+            {formatStat(currentVal, scene.target_value)}
+            {scene.suffix}
+          </div>
+
+          {/* Mini Sparkline Drawing Itself */}
+          <svg width="360" height="68" viewBox="0 0 360 68" style={{ marginTop: 10 }}>
+            <path
+              d={sparkPath}
+              fill="none"
+              stroke={hexToRgba(scene.accent_color, 0.35)}
+              strokeWidth="3"
+            />
+            <path
+              d={sparkPath}
+              fill="none"
+              stroke={scene.accent_color}
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray={sparkLen}
+              strokeDashoffset={sparkOffset}
+            />
+          </svg>
         </div>
 
-        {/* 2-Line Context Card */}
+        {/* Layer 4: Supporting 2-Line Context Card */}
         <div
           style={{
             width: "100%",
@@ -167,6 +265,8 @@ export const KineticStatHero: React.FC<KineticStatHeroProps> = ({
             borderRadius: 18,
             backgroundColor: "#0D1017",
             border: "1px solid rgba(255, 255, 255, 0.08)",
+            opacity: layer3,
+            transform: `translate3d(0, ${interpolate(layer3, [0, 1], [24, 0])}px, 0)`,
           }}
         >
           <p

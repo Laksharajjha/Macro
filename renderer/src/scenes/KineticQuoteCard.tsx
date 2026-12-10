@@ -21,23 +21,20 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
 
-  const cardSpring = spring({
-    fps,
-    frame,
-    config: { damping: 15, stiffness: 150, mass: 0.75 },
-  });
+  // 4-layer staggered choreography (0, 3, 6, 9)
+  const layer0 = spring({ fps, frame, config: { damping: 14, stiffness: 185, mass: 0.75 } });
+  const layer1 = spring({ fps, frame: Math.max(0, frame - 3), config: { damping: 13, stiffness: 195, mass: 0.7 } });
+  const layer2 = spring({ fps, frame: Math.max(0, frame - 6), config: { damping: 14, stiffness: 185, mass: 0.7 } });
+  const layer3 = spring({ fps, frame: Math.max(0, frame - 9), config: { damping: 15, stiffness: 175, mass: 0.7 } });
 
-  const words = scene.quote_text.split(" ");
-  const activeWordFloat = interpolate(
-    frame,
-    [4, Math.max(12, scene.duration_frames - 10)],
-    [0, words.length],
-    {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }
-  );
+  const words = scene.quote_text.split(" ").filter(Boolean);
+  const spanFrames = Math.max(12, scene.duration_frames - 10);
+  const activeWordFloat = interpolate(frame, [4, spanFrames], [0, words.length], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
   const activeIdx = Math.floor(activeWordFloat);
+  const framesPerWord = Math.max(2, spanFrames / Math.max(1, words.length));
 
   return (
     <AbsoluteFill
@@ -65,11 +62,12 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
           display: "flex",
           flexDirection: "column",
           gap: 32,
-          opacity: interpolate(cardSpring, [0, 1], [0, 1]),
-          transform: `scale(${interpolate(cardSpring, [0, 1], [0.92, 1])}) translateZ(0)`,
+          opacity: interpolate(layer0, [0, 1], [0, 1]),
+          transform: `scale(${interpolate(layer0, [0, 1], [0.92, 1])}) translate3d(0, 0, 0)`,
           willChange: "transform, opacity",
         }}
       >
+        {/* Layer 1: Quote Icon */}
         <div
           style={{
             width: 64,
@@ -80,37 +78,59 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            opacity: layer1,
+            transform: `scale(${interpolate(layer1, [0, 1], [0.75, 1])}) translate3d(0, 0, 0)`,
           }}
         >
           <Quote size={32} color={scene.accent_color} />
         </div>
 
-        {/* Bold Editorial Statement (48px-60px) with Word-by-Word Emphasis */}
+        {/* Layer 2: Kinetic Typography with Punch Scale & Inverted Accent Pill */}
         <h2
           style={{
             fontFamily: FONTS.sans,
             fontWeight: 800,
-            fontSize: isPortrait ? 52 : 58,
-            lineHeight: 1.2,
+            fontSize: isPortrait ? 50 : 56,
+            lineHeight: 1.24,
             margin: 0,
             letterSpacing: "-0.02em",
             display: "flex",
             flexWrap: "wrap",
-            gap: "10px 14px",
+            alignItems: "center",
+            gap: "10px 12px",
+            opacity: layer2,
           }}
         >
           {words.map((w, idx) => {
             const isHighlighted = idx <= activeIdx;
             const isCurrent = idx === activeIdx;
+            const wordHitFrame = 4 + idx * framesPerWord;
+            const localPunch = Math.max(0, frame - wordHitFrame);
+            const punchSpring = isCurrent
+              ? spring({
+                  fps,
+                  frame: localPunch,
+                  config: { damping: 9, stiffness: 260, mass: 0.5 },
+                })
+              : 0;
+            const wordScale = isCurrent
+              ? 1.0 + 0.15 * Math.sin(Math.min(1, punchSpring) * Math.PI * 0.65)
+              : 1.0;
+
             return (
               <span
                 key={idx}
                 style={{
+                  display: "inline-block",
+                  padding: isCurrent ? "4px 14px" : "4px 4px",
+                  borderRadius: 10,
+                  backgroundColor: isCurrent ? scene.accent_color : "transparent",
                   color: isCurrent
-                    ? scene.accent_color
+                    ? "#0B0B0B"
                     : isHighlighted
                     ? COLORS.textPrimary
                     : "#64748B",
+                  transform: `scale(${wordScale}) translate3d(0, 0, 0)`,
                 }}
               >
                 {w}
@@ -119,6 +139,7 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
           })}
         </h2>
 
+        {/* Layer 3: Attribution Footer */}
         {(scene.attribution || scene.sublabel) && (
           <div
             style={{
@@ -127,6 +148,8 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
               display: "flex",
               flexDirection: "column",
               gap: 8,
+              opacity: layer3,
+              transform: `translate3d(0, ${interpolate(layer3, [0, 1], [16, 0])}px, 0)`,
             }}
           >
             {scene.attribution && (

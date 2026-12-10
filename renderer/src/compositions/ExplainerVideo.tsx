@@ -13,9 +13,9 @@ import { COLORS, hexToRgba } from "../theme";
 import { DarkCanvasBackground } from "../components/DarkCanvasBackground";
 import {
   AudioSpectrumBar,
-  CinemaCamera,
   TopHookBanner,
 } from "../components/CinemaRig";
+import { CameraRig } from "../components/CameraRig";
 import { KineticCaptions } from "../components/KineticCaptions";
 import { StatHeroScene } from "../scenes/StatHeroScene";
 import { LineChartScene } from "../scenes/LineChartScene";
@@ -161,19 +161,20 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
       {/* Top Hook Banner (first 3 seconds) */}
       <TopHookBanner hookBadge={hook_badge} accentColor={activeAccent} />
 
-      {/* Scene sequence wrapped in CinemaCamera rig + per-scene SFX */}
-      {scenes.map((scene) => (
+      {/* Scene sequence wrapped in CameraRig + per-scene SFX */}
+      {scenes.map((scene, idx) => (
         <React.Fragment key={scene.scene_id}>
           <Sequence
             from={scene.start_frame}
             durationInFrames={scene.duration_frames}
           >
-            <CinemaCamera
+            <CameraRig
               durationFrames={scene.duration_frames}
               transitionType={scene.transition_type}
+              sceneIndex={idx}
             >
               <SceneRenderer scene={scene} wordTimestamps={word_timestamps} />
-            </CinemaCamera>
+            </CameraRig>
           </Sequence>
 
           {scene.sfx_cue !== "none" && (
@@ -197,7 +198,10 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
       />
 
       {/* Pop-in kinetic captions */}
-      <KineticCaptions wordTimestamps={word_timestamps} />
+      <KineticCaptions
+        wordTimestamps={word_timestamps}
+        accentColor={activeAccent}
+      />
 
       {/* Sleek progress bar */}
       <div

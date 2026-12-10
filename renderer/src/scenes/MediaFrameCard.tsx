@@ -21,21 +21,31 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
   const { fps, width, height } = useVideoConfig();
   const isPortrait = height > width;
 
-  const entrance = spring({
-    fps,
-    frame,
-    config: { damping: 16, stiffness: 150, mass: 0.75 },
-  });
+  // 4-layer staggered choreography (0, 3, 6, 9)
+  const layer0 = spring({ fps, frame, config: { damping: 13, stiffness: 190, mass: 0.75 } });
+  const layer1 = spring({ fps, frame: Math.max(0, frame - 3), config: { damping: 14, stiffness: 185, mass: 0.7 } });
+  const layer2 = spring({ fps, frame: Math.max(0, frame - 6), config: { damping: 13, stiffness: 195, mass: 0.7 } });
+  const layer3 = spring({ fps, frame: Math.max(0, frame - 9), config: { damping: 15, stiffness: 175, mass: 0.7 } });
 
-  // Smooth Ken Burns zoom & pan
+  // 3D card tilt entrance
+  const tiltX = interpolate(layer0, [0, 1], [8, 0]);
+  const cardScale = interpolate(layer0, [0, 1], [0.92, 1]);
+
+  // Continuous Ken Burns zoom & pan
   const kbScale = interpolate(frame, [0, scene.duration_frames], [1.02, 1.14], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const kbX = interpolate(frame, [0, scene.duration_frames], [-14, 14], {
+  const kbX = interpolate(frame, [0, scene.duration_frames], [-16, 16], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+
+  // Animated corner viewfinder brackets
+  const bracketInset = interpolate(layer1, [0, 1], [34, 18]);
+
+  // Sliding lower-third editorial chyron bar
+  const chyronX = interpolate(layer2, [0, 1], [-80, 0]);
 
   const imgSrc = scene.local_path
     ? staticFile(scene.local_path.replace(/^\/+/, ""))
@@ -67,8 +77,8 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
           backgroundColor: "#13161F",
           border: `1.5px solid ${hexToRgba(scene.accent_color, 0.45)}`,
           boxShadow: "0 28px 72px rgba(0, 0, 0, 0.78)",
-          opacity: interpolate(entrance, [0, 1], [0, 1]),
-          transform: `scale(${interpolate(entrance, [0, 1], [0.94, 1])}) translateZ(0)`,
+          opacity: interpolate(layer0, [0, 1], [0, 1]),
+          transform: `perspective(1200px) rotateX(${tiltX}deg) scale(${cardScale}) translate3d(0, 0, 0)`,
           willChange: "transform, opacity",
           display: "flex",
           flexDirection: isSplitDoc ? "column" : "row",
@@ -91,14 +101,13 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
                 width: "100%",
                 height: "100%",
                 objectFit: "cover",
-                transform: `scale(${kbScale}) translateX(${kbX}px) translateZ(0)`,
+                transform: `scale(${kbScale}) translate3d(${kbX}px, 0, 0)`,
                 willChange: "transform",
                 filter: isDuotone ? "grayscale(75%) contrast(1.15)" : "contrast(1.06)",
               }}
             />
           )}
 
-          {/* Editorial duotone tint */}
           {isDuotone && (
             <div
               style={{
@@ -119,9 +128,28 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
                 "linear-gradient(180deg, rgba(11,11,11,0.35) 0%, rgba(11,11,11,0.12) 40%, rgba(11,11,11,0.92) 96%)",
             }}
           />
+
+          {/* 4 Animated Corner Viewfinder Brackets */}
+          {[
+            { top: bracketInset, left: bracketInset, borderTop: `3px solid ${scene.accent_color}`, borderLeft: `3px solid ${scene.accent_color}` },
+            { top: bracketInset, right: bracketInset, borderTop: `3px solid ${scene.accent_color}`, borderRight: `3px solid ${scene.accent_color}` },
+            { bottom: bracketInset, left: bracketInset, borderBottom: `3px solid ${scene.accent_color}`, borderLeft: `3px solid ${scene.accent_color}` },
+            { bottom: bracketInset, right: bracketInset, borderBottom: `3px solid ${scene.accent_color}`, borderRight: `3px solid ${scene.accent_color}` },
+          ].map((bStyle, idx) => (
+            <div
+              key={idx}
+              style={{
+                position: "absolute",
+                width: 26,
+                height: 26,
+                opacity: layer1,
+                ...bStyle,
+              }}
+            />
+          ))}
         </div>
 
-        {/* Kinetic Headline & Source Overlay */}
+        {/* Sliding Lower-Third Editorial Chyron Bar */}
         <div
           style={{
             position: isSplitDoc ? "relative" : "absolute",
@@ -143,32 +171,43 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
               alignSelf: "flex-start",
               padding: "6px 14px",
               borderRadius: 999,
-              backgroundColor: hexToRgba(scene.accent_color, 0.2),
-              border: `1px solid ${hexToRgba(scene.accent_color, 0.55)}`,
+              backgroundColor: hexToRgba(scene.accent_color, 0.22),
+              border: `1px solid ${hexToRgba(scene.accent_color, 0.6)}`,
               fontFamily: FONTS.mono,
               fontWeight: 700,
               fontSize: 16,
               color: scene.accent_color,
               letterSpacing: "0.08em",
               textTransform: "uppercase",
+              opacity: layer1,
+              transform: `translate3d(${chyronX}px, 0, 0)`,
             }}
           >
             VISUAL EVIDENCE
           </div>
 
-          <h2
+          <div
             style={{
-              fontFamily: FONTS.sans,
-              fontWeight: 800,
-              fontSize: isPortrait ? 46 : 52,
-              lineHeight: 1.12,
-              color: COLORS.textPrimary,
-              margin: 0,
-              letterSpacing: "-0.02em",
+              borderLeft: `5px solid ${scene.accent_color}`,
+              paddingLeft: 18,
+              opacity: layer2,
+              transform: `translate3d(${chyronX}px, 0, 0)`,
             }}
           >
-            {scene.headline}
-          </h2>
+            <h2
+              style={{
+                fontFamily: FONTS.sans,
+                fontWeight: 800,
+                fontSize: isPortrait ? 44 : 50,
+                lineHeight: 1.12,
+                color: COLORS.textPrimary,
+                margin: 0,
+                letterSpacing: "-0.02em",
+              }}
+            >
+              {scene.headline}
+            </h2>
+          </div>
 
           {scene.sublabel && (
             <p
@@ -179,6 +218,8 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
                 lineHeight: 1.38,
                 color: "#CBD5E1",
                 margin: 0,
+                opacity: layer3,
+                transform: `translate3d(0, ${interpolate(layer3, [0, 1], [14, 0])}px, 0)`,
               }}
             >
               {scene.sublabel}
@@ -193,12 +234,12 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({ scene }) => {
                 gap: 8,
                 fontFamily: FONTS.mono,
                 fontSize: 16,
-                color: COLORS.textMuted,
-                marginTop: 4,
+                color: COLORS.textSecondary,
+                opacity: layer3,
               }}
             >
               <Camera size={16} color={scene.accent_color} />
-              <span>Source: {scene.credit}</span>
+              <span>{scene.credit}</span>
             </div>
           )}
         </div>
