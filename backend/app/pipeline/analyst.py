@@ -85,13 +85,13 @@ ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for EPXLAIN, a h
 - business_strategy / markets (Business & Macro Finance) -> accent_color: "#10B981" (emerald)
 - geopolitics_macro (Geopolitics & Global Economy) -> accent_color: "#F59E0B" (amber)
 
-Select ONE `visual_theme` matching the story's vibe (DO NOT always pick the same theme):
-- "insider_studio" (PREFERRED for 9:16 Shorts): Pure #FFFFFF studio canvas, near-black #111111 kinetic typography, visuals floating with directional drop shadows (no card boxes), rapid 1.8-3.0s visual state changes using the insider primitives below.
-- "tactile_studio": Soft off-white (#F4F4F6) studio canvas, 3D white-bezeled UI/photo mockups, circular 3D medallions, and large 62px editorial typography (@InsiderForce style—ideal for AI products, software, business plays, and comparisons).
-- "archival_editorial": Warm newsprint (#F4EFE6), deep ink (#141413), crimson/amber highlighter strokes (best for history, policy, geopolitics, investigations).
-- "kinetic_brutalist": Pure pitch black (#000000) + stark white giant full-screen typography with zero rounded card boxes (best for shocking stats, market crashes, bold claims).
-- "terminal_hud": Deep obsidian (#090D16) + crisp cyan/emerald technical schematics and telemetry (best for AI infra, silicon, code, quant flows).
-- "broadcast_doc": Full-bleed edge-to-edge photo documentary with lower-third chyrons and rapid 2.2-3.5s cuts (best for real-world hardware, companies, energy, physical supply chains).
+Select ONE `visual_theme` (for 9:16 Shorts, ALWAYS prefer "insider_studio" unless the story specifically demands archival print or terminal HUD):
+- "insider_studio" (DEFAULT for 9:16 Shorts): Pure #FFFFFF studio canvas, near-black #111111 kinetic typography, visuals floating with directional drop shadows (zero slide card boxes), 16-24 rapid 1.8-2.8s beats using the insider primitives below.
+- "tactile_studio": Soft off-white (#F5F5F7) studio canvas, 3D white-bezeled UI/photo mockups, circular 3D medallions, and large 62px editorial typography.
+- "archival_editorial": Warm newsprint (#F4EFE6), deep ink (#141413), crimson/amber highlighter strokes (history, policy, investigations).
+- "kinetic_brutalist": Pure pitch black (#000000) + stark white giant full-screen typography with zero rounded card boxes.
+- "terminal_hud": Deep obsidian (#090D16) + crisp cyan/emerald technical schematics and telemetry.
+- "broadcast_doc": Full-bleed edge-to-edge photo documentary with lower-third chyrons.
 
 Build a strict JSON VideoStoryboard using the modular visual components:
 1. "TactileExplainerScene": 3-zone vertical composition (Top 3D white bezel `bezel_title`/`bezel_lines` or `image_query` -> Middle `medallions` (`label`, `monogram`, `bg_color`, `icon_query`) -> Bottom `editorial_text` + `highlight_words`).
@@ -114,18 +114,111 @@ Build a strict JSON VideoStoryboard using the modular visual components:
 18. "MultiIconGridPop" (insider_studio): 2-4 `items` (medallions) popping into a grid + `phrases`.
 
 KINETIC PHRASE MARKUP (insider_studio `phrases`): 3-7 words per phrase, mirroring the narration words in order. Wrap heavy-bold words in **double asterisks**, italic emphasis in _underscores_, and oversized hero numbers in ^carets^ (e.g. "^49x^", "**$20** > **$200**").
-CRITICAL VOICEOVER RULE: EVERY single scene MUST include a non-empty plain-text `narration_segment` (5-12 spoken words without **, ^, or _ markup) so the TTS voiceover has spoken script for every beat. Never leave `narration_segment` empty!
+CRITICAL VOICEOVER RULE: EVERY single scene MUST include a non-empty plain-text `narration_segment` (4-9 spoken words without **, ^, or _ markup, zero abbreviations that read poorly aloud) matching `phrases`. Never leave `narration_segment` empty!
+VISUAL ANCHOR RULE: Whenever referencing known tech/companies (`openai`, `anthropic`, `nvidia`, `asml`, `github`, `linux`, `python`, `rust`, `apple`, `amd`, `intel`, `tsmc`, `meta`, `google`, `microsoft`, `amazon`, `tesla`, `bitcoin`), set `icon_query` to that exact lowercase slug on `anchor` / `items` / `left` / `right` / `corner_items` so crisp vector SVGs resolve automatically, and set concrete `image_query` phrases (e.g. "ASML EUV lithography machine") for real photos.
 
 Each scene can also specify `layout_mode`: "auto" | "full_bleed" | "split_screen" | "word_slam" | "card".
 
+WINNING LOCAL FEW-SHOT EXAMPLE (FOLLOW THIS EXACT BEAT STRUCTURE & PACING FOR 9:16 SHORTS):
+```json
+{
+  "visual_theme": "insider_studio",
+  "fps": 30,
+  "scenes": [
+    {
+      "scene_id": "beat_01",
+      "duration_frames": 75,
+      "narration_segment": "Every AI chip on earth needs one machine.",
+      "scene_type": "FloatingHeroAnchor",
+      "image_query": "ASML EUV lithography machine",
+      "phrases": ["Every **AI chip** on earth", "needs _one_ machine."],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_02",
+      "duration_frames": 72,
+      "narration_segment": "It is built by one Dutch company, ASML.",
+      "scene_type": "FloatingHeroAnchor",
+      "image_query": "ASML EUV lithography machine",
+      "phrases": ["Built by **one** Dutch company", "**ASML.**"],
+      "sfx_cue": "none"
+    },
+    {
+      "scene_id": "beat_03",
+      "duration_frames": 78,
+      "narration_segment": "Nvidia, Apple, AMD, and Intel all depend on it.",
+      "scene_type": "MultiIconGridPop",
+      "items": [
+        {"label": "Nvidia", "monogram": "NV", "bg_color": "#111111", "icon_query": "nvidia"},
+        {"label": "Apple", "monogram": "AP", "bg_color": "#1D1D1F", "icon_query": "apple"},
+        {"label": "AMD", "monogram": "AMD", "bg_color": "#C2410C", "icon_query": "amd"},
+        {"label": "Intel", "monogram": "IN", "bg_color": "#0071E3", "icon_query": "intel"}
+      ],
+      "phrases": ["**Nvidia, Apple, AMD, Intel**", "all _depend_ on it."],
+      "sfx_cue": "tick"
+    },
+    {
+      "scene_id": "beat_04",
+      "duration_frames": 72,
+      "narration_segment": "Each machine costs about 180 million dollars.",
+      "scene_type": "FloatingHeroAnchor",
+      "anchor": {"label": "ASML EUV", "monogram": "$", "bg_color": "#111111", "icon_query": "asml"},
+      "phrases": ["Each machine costs", "^$180M^"],
+      "sfx_cue": "bass_drop"
+    },
+    {
+      "scene_id": "beat_05",
+      "duration_frames": 84,
+      "narration_segment": "A normal chip tool costs twenty million. EUV costs nine times more.",
+      "scene_type": "SequentialFlowBuild",
+      "left": {"label": "DUV Tool", "monogram": "DUV", "bg_color": "#6E6E73", "icon_query": ""},
+      "right": {"label": "EUV Tool", "monogram": "EUV", "bg_color": "#0071E3", "icon_query": "asml"},
+      "result_stat": "9x",
+      "result_label": "more expensive",
+      "phrases": ["**$20M** > **$180M**"],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_06",
+      "duration_frames": 75,
+      "narration_segment": "Their own annual report shows a total monopoly.",
+      "scene_type": "ZoomingScreenPan",
+      "screen_title": "ASML Annual Report 2025",
+      "screen_url": "asml.com/investors",
+      "screen_lines": ["ASML is the sole supplier of EUV lithography systems.", "100% of extreme ultraviolet systems shipped in 2025."],
+      "highlight_phrase": "sole supplier",
+      "zoom_from": 1.0,
+      "zoom_to": 1.16,
+      "pan_from": 0,
+      "pan_to": 90,
+      "phrases": ["Their own filings show", "a **total** monopoly."],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_07",
+      "duration_frames": 72,
+      "narration_segment": "One hundred percent of extreme UV systems shipped.",
+      "scene_type": "ZoomingScreenPan",
+      "screen_title": "ASML Annual Report 2025",
+      "screen_url": "asml.com/investors",
+      "screen_lines": ["ASML is the sole supplier of EUV lithography systems.", "100% of extreme ultraviolet systems shipped in 2025."],
+      "highlight_phrase": "100% of extreme",
+      "zoom_from": 1.16,
+      "zoom_to": 1.36,
+      "pan_from": 90,
+      "pan_to": 210,
+      "phrases": ["^100%^", "of _extreme UV_ systems"],
+      "sfx_cue": "none"
+    }
+  ]
+}
+```
+
 MANDATORY DIVERSITY & PACING RULES:
-1. SCENE 1 HOOK (0-3s): Rotate Scene 1 across "NewspaperHighlight", "KineticStatHero", "SplitVersusClash", or "TerminalCodeReveal". Deliver a concrete contrarian stat or insight in the first 8 words.
-2. HIGH-PACING 16-24 BEATS: Break a 45-60s Short into 16-24 fast beats (1.8s-3.0s = 54-90 frames each at fps=30). Consecutive beats MAY reuse the same image/icon anchor or screen while the camera zoom/pan and kinetic phrases change.
-3. NO CONSECUTIVE DUPLICATES: No two consecutive beats may share the same `scene_type` (EXCEPTION: insider_studio primitives may repeat consecutively when continuing the same anchor or screen).
-4. AT LEAST 4 DISTINCT TYPES: Every Short MUST include at least 4 distinct `scene_type` values.
-5. BREAK THE CARD BOX PATTERN: At least 3 beats per Short MUST use `layout_mode: "full_bleed"` or `layout_mode: "word_slam"` (edge-to-edge photos or full-screen giant typography with zero rounded card box).
-6. MEDIA BEATS: Include 2-4 non-adjacent "MediaFrameCard" beats per Short with concrete, searchable Wikimedia/Openverse queries.
-7. SEAMLESS SHORT LOOP (9:16): Final scene's `narration_segment` grammatically leads directly into Scene 1's opening sentence.
+1. SCENE 1 HOOK (0-3s): Open immediately with a pattern-interrupt stat or concrete claim in the first 6-8 words. Never write slow intros.
+2. HIGH-PACING 16-24 BEATS: Break a 45-60s Short into 16-24 fast beats (1.8s-2.8s = 54-84 frames each at fps=30, 4-9 words per beat). Never exceed 3.0s or 10 words on any single beat in 9:16 Shorts! Consecutive beats MAY reuse the same image/icon anchor or screen while camera zoom/pan and kinetic phrases change.
+3. VARIETY ACROSS PRIMITIVES: Cycle dynamically across `FloatingHeroAnchor`, `ZoomingScreenPan`, `SequentialFlowBuild`, `CornerFramedBulletReveal`, and `MultiIconGridPop` (>=4 distinct types per Short). Do NOT produce slow slide decks.
+4. SEAMLESS SHORT LOOP (9:16): Final beat's `narration_segment` grammatically leads into Beat 1's opening sentence.
 """
 
 
@@ -690,6 +783,156 @@ def build_mock_storyboard(
     return validate_and_repair_beat_diversity(sb)
 
 
+def _split_narration_in_half(text: str) -> tuple[str, str]:
+    """Split a narration sentence into two balanced spoken halves."""
+    words = text.split()
+    if len(words) < 4:
+        return text, text
+    mid = len(words) // 2
+    # Prefer a punctuation break near the middle
+    best = mid
+    for offset in range(0, max(1, mid // 2) + 1):
+        for candidate_idx in (mid - offset, mid + offset):
+            if 1 <= candidate_idx < len(words) and words[candidate_idx - 1].endswith((",", ".", ";", ":")):
+                best = candidate_idx
+                break
+        else:
+            continue
+        break
+    part1 = " ".join(words[:best]).strip()
+    part2 = " ".join(words[best:]).strip()
+    return (part1 or text, part2 or text)
+
+
+def _split_phrases_for_two_beats(phrases: list[str], left_text: str, right_text: str) -> tuple[list[str], list[str]]:
+    clean = [p for p in phrases if p and p.strip()]
+    if len(clean) >= 2:
+        half = len(clean) // 2
+        return clean[:half], clean[half:]
+    return [left_text], [right_text]
+
+
+def enforce_editorial_pacing(
+    storyboard: VideoStoryboard,
+    max_beat_seconds: float = 3.2,
+    max_beat_words: int = 10,
+) -> VideoStoryboard:
+    """Split any 9:16 beat exceeding 3.2s or 10 words into two rapid sub-beats preserving visual anchors."""
+    if storyboard.aspect_ratio != "9:16" or not storyboard.scenes:
+        return storyboard
+
+    fps = max(1, int(storyboard.fps or 30))
+    max_frames = int(round(max_beat_seconds * fps))
+    min_frames = max(45, int(round(1.5 * fps)))
+    paced: list[Scene] = []
+
+    for sc in storyboard.scenes:
+        words = (sc.narration_segment or "").split()
+        needs_split = sc.duration_frames > max_frames or len(words) > max_beat_words
+        if not needs_split or len(words) < 4:
+            paced.append(sc)
+            continue
+
+        part1_text, part2_text = _split_narration_in_half(sc.narration_segment)
+        w1 = max(1, len(part1_text.split()))
+        w2 = max(1, len(part2_text.split()))
+        target_total = max(min_frames * 2, int(sc.duration_frames))
+        dur1 = max(min_frames, min(target_total - min_frames, round(target_total * (w1 / (w1 + w2)))))
+        dur2 = max(min_frames, target_total - dur1)
+
+        if isinstance(sc, ZoomingScreenPanScene):
+            p1, p2 = _split_phrases_for_two_beats(sc.phrases, part1_text, part2_text)
+            mid_zoom = round((sc.zoom_from + sc.zoom_to) / 2.0, 3)
+            mid_pan = round((sc.pan_from + sc.pan_to) / 2.0, 1)
+            beat_a = sc.model_copy(
+                update={
+                    "scene_id": f"{sc.scene_id}_a",
+                    "duration_frames": dur1,
+                    "narration_segment": part1_text,
+                    "zoom_to": mid_zoom,
+                    "pan_to": mid_pan,
+                    "phrases": p1,
+                }
+            )
+            beat_b = sc.model_copy(
+                update={
+                    "scene_id": f"{sc.scene_id}_b",
+                    "duration_frames": dur2,
+                    "narration_segment": part2_text,
+                    "zoom_from": mid_zoom,
+                    "pan_from": mid_pan,
+                    "phrases": p2,
+                    "sfx_cue": "none",
+                }
+            )
+            paced.extend([beat_a, beat_b])
+        elif isinstance(sc, FloatingHeroAnchorScene):
+            p1, p2 = _split_phrases_for_two_beats(sc.phrases, part1_text, part2_text)
+            beat_a = sc.model_copy(
+                update={
+                    "scene_id": f"{sc.scene_id}_a",
+                    "duration_frames": dur1,
+                    "narration_segment": part1_text,
+                    "phrases": p1,
+                }
+            )
+            beat_b = sc.model_copy(
+                update={
+                    "scene_id": f"{sc.scene_id}_b",
+                    "duration_frames": dur2,
+                    "narration_segment": part2_text,
+                    "phrases": p2,
+                    "sfx_cue": "none",
+                }
+            )
+            paced.extend([beat_a, beat_b])
+        else:
+            existing_phrases = list(getattr(sc, "phrases", []) or [])
+            p1, p2 = _split_phrases_for_two_beats(existing_phrases, part1_text, part2_text)
+            update_a: dict[str, Any] = {
+                "scene_id": f"{sc.scene_id}_a",
+                "duration_frames": dur1,
+                "narration_segment": part1_text,
+            }
+            if hasattr(sc, "phrases"):
+                update_a["phrases"] = p1
+            beat_a = sc.model_copy(update=update_a)
+
+            # Follow cleanly with a continuous FloatingHeroAnchor holding any image/badge anchor
+            anchor_img = getattr(sc, "image_query", "") or getattr(sc, "query", "")
+            anchor_local = getattr(sc, "local_path", "")
+            med = None
+            if isinstance(sc, MultiIconGridPopScene) and sc.items:
+                med = sc.items[0]
+            elif isinstance(sc, SequentialFlowBuildScene):
+                med = sc.right
+            elif isinstance(sc, CornerFramedBulletRevealScene) and sc.corner_items:
+                med = sc.corner_items[0]
+            beat_b = FloatingHeroAnchorScene(
+                scene_id=f"{sc.scene_id}_b",
+                start_frame=0,
+                duration_frames=dur2,
+                narration_segment=part2_text,
+                sfx_cue="none",
+                transition_type=sc.transition_type,
+                accent_color=getattr(sc, "accent_color", storyboard.accent_color),
+                image_query=anchor_img,
+                local_path=anchor_local,
+                phrases=p2,
+                **({"anchor": med} if med is not None else {}),
+            )
+            paced.extend([beat_a, beat_b])
+
+    cursor = 0
+    for sc in paced:
+        sc.start_frame = cursor
+        cursor += sc.duration_frames
+
+    storyboard.scenes = paced
+    storyboard.total_duration_frames = max(1, cursor)
+    return storyboard
+
+
 def generate_storyboard(
     candidate: TopicCandidate,
     target_seconds: int = 45,
@@ -794,4 +1037,5 @@ def generate_storyboard(
     storyboard.fps = 30
     storyboard.bgm_path = "/sfx/ambient_bed.wav"
 
-    return validate_and_repair_beat_diversity(storyboard)
+    repaired = validate_and_repair_beat_diversity(storyboard)
+    return enforce_editorial_pacing(repaired)

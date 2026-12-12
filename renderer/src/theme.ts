@@ -1,17 +1,6 @@
 import type React from "react";
-import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import { loadFont as loadJetBrainsMono } from "@remotion/google-fonts/JetBrainsMono";
 import type { VisualTheme } from "./types/storyboard";
-
-const inter = loadInter("normal", {
-  weights: ["500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-});
-
-loadInter("italic", {
-  weights: ["500", "600", "800"],
-  subsets: ["latin"],
-});
 
 const jetbrainsMono = loadJetBrainsMono("normal", {
   weights: ["500", "700"],
@@ -19,8 +8,9 @@ const jetbrainsMono = loadJetBrainsMono("normal", {
 });
 
 export const FONTS = {
-  sans: inter.fontFamily,
-  mono: jetbrainsMono.fontFamily,
+  sans: "'Inter', sans-serif",
+  serif: "'Playfair Display', 'Inter', serif",
+  mono: `${jetbrainsMono.fontFamily}, ui-monospace, monospace`,
 } as const;
 
 export const COLORS = {
@@ -90,7 +80,7 @@ export function getThemePalette(
         textSecondary: "#4A463F",
         border: "rgba(20, 20, 19, 0.22)",
         isLight: true,
-        fontHeading: "'Georgia', 'Times New Roman', serif",
+        fontHeading: FONTS.serif,
         accent: accentColor === "#2563EB" ? "#B91C1C" : accentColor,
       };
     case "kinetic_brutalist":

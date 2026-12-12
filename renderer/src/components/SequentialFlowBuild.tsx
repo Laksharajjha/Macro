@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { MedallionItem, WordTimestamp } from "../types/storyboard";
 import { FONTS } from "../theme";
-import { INSIDER_THEME } from "../theme/studioTheme";
+import { INSIDER_THEME, safeTextColor } from "../theme/studioTheme";
 import { KineticPhraseOverlay } from "./KineticPhraseOverlay";
 import { crispPop, FloatingBadge, PlusGrid } from "./InsiderShared";
 
@@ -138,7 +138,7 @@ export const SequentialFlowBuild: React.FC<SequentialFlowBuildProps> = ({
               fontSize: isPortrait ? 132 : 112,
               lineHeight: 1,
               letterSpacing: "-0.05em",
-              color: INSIDER_THEME.inkHeavy,
+              color: safeTextColor("light", "primary"),
             }}
           >
             {resultStat}
@@ -150,7 +150,7 @@ export const SequentialFlowBuild: React.FC<SequentialFlowBuildProps> = ({
                 fontWeight: 600,
                 fontSize: isPortrait ? 36 : 32,
                 letterSpacing: "-0.02em",
-                color: INSIDER_THEME.slate,
+                color: safeTextColor("light", "secondary"),
               }}
             >
               {resultLabel}

@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import type { WordTimestamp } from "../types/storyboard";
 import { COLORS, FONTS, hexToRgba } from "../theme";
-import { STUDIO_THEME } from "../theme/studioTheme";
+import { readableTextOn, safeTextColor, STUDIO_THEME } from "../theme/studioTheme";
 
 interface KineticCaptionsProps {
   wordTimestamps: WordTimestamp[];
@@ -136,10 +136,11 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
               : COLORS.crimson
             : effectiveAccent;
 
-          const inactiveColor = isLightCanvas
-            ? STUDIO_THEME.textOnLightPrimary
-            : COLORS.textPrimary;
-          const activeTextColor = isLightCanvas ? "#FFFFFF" : "#0B0B0B";
+          const inactiveColor = safeTextColor(
+            isLightCanvas ? "light" : "dark",
+            "primary"
+          );
+          const activeTextColor = readableTextOn(pillColor);
 
           return (
             <span

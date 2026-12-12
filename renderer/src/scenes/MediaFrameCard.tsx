@@ -11,6 +11,7 @@ import {
 import { Camera } from "lucide-react";
 import type { MediaFrameCardScene, VisualTheme } from "../types/storyboard";
 import { FONTS, getThemePalette, hexToRgba } from "../theme";
+import { safeTextColor } from "../theme/studioTheme";
 
 interface MediaFrameCardProps {
   scene: MediaFrameCardScene;
@@ -223,7 +224,10 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({
                 fontWeight: 800,
                 fontSize: isPortrait ? 44 : 50,
                 lineHeight: 1.12,
-                color: "#F8FAFC",
+                color:
+                  isSplitDoc && !isFullBleed && palette.isLight
+                    ? safeTextColor("light", "primary")
+                    : "#F8FAFC",
                 margin: 0,
                 letterSpacing: "-0.02em",
               }}
@@ -239,7 +243,10 @@ export const MediaFrameCard: React.FC<MediaFrameCardProps> = ({
                 fontWeight: 500,
                 fontSize: isPortrait ? 25 : 24,
                 lineHeight: 1.38,
-                color: "#CBD5E1",
+                color:
+                  isSplitDoc && !isFullBleed && palette.isLight
+                    ? safeTextColor("light", "secondary")
+                    : "#CBD5E1",
                 margin: 0,
                 opacity: layer3,
                 transform: `translate3d(0, ${interpolate(layer3, [0, 1], [14, 0])}px, 0)`,

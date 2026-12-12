@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import type { FullBleedDocumentCut as FullBleedDocumentCutType } from "../types/storyboard";
 import { FONTS, hexToRgba } from "../theme";
+import { readableTextOn, safeTextColor } from "../theme/studioTheme";
 
 interface Props {
   scene: FullBleedDocumentCutType;
@@ -44,7 +45,10 @@ export const FullBleedDocumentCut: React.FC<Props> = ({ scene }) => {
             position: "relative",
             display: "inline-block",
             padding: "2px 12px",
-            color: sweepPct > 45 ? "#FFFFFF" : "#1D1D1F",
+            color:
+              sweepPct > 45
+                ? readableTextOn(scene.accent_color)
+                : safeTextColor("light", "primary"),
           }}
         >
           <span

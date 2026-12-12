@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Img, spring, staticFile } from "remotion";
 import type { MedallionItem } from "../types/storyboard";
 import { FONTS } from "../theme";
-import { INSIDER_THEME, readableTextOn } from "../theme/studioTheme";
+import { INSIDER_THEME, readableTextOn, safeTextColor } from "../theme/studioTheme";
 
 /** Continuity info for consecutive beats that reuse the same anchor/screen. */
 export interface Continuity {
@@ -80,6 +80,7 @@ export const FloatingBadge: React.FC<{
 }> = ({ item, size, pop = 1, showLabel = true }) => {
   const bg = item.bg_color || INSIDER_THEME.ink;
   const src = assetSrc(item.local_path);
+  const isVectorLogo = Boolean(src && src.toLowerCase().includes(".svg"));
   const mono = item.monogram || initials(item.label);
   const monoSize =
     mono.length > 4 ? size * 0.2 : mono.length > 3 ? size * 0.24 : mono.length > 2 ? size * 0.28 : size * 0.36;
@@ -100,16 +101,24 @@ export const FloatingBadge: React.FC<{
           width: size,
           height: size,
           borderRadius: "50%",
-          backgroundColor: src ? INSIDER_THEME.canvas : bg,
+          backgroundColor: src ? "#FFFFFF" : bg,
           boxShadow: INSIDER_THEME.floatShadow,
           overflow: "hidden",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          padding: isVectorLogo ? Math.round(size * 0.22) : 0,
         }}
       >
         {src ? (
-          <Img src={src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <Img
+            src={src}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: isVectorLogo ? "contain" : "cover",
+            }}
+          />
         ) : (
           <span
             style={{
@@ -131,7 +140,7 @@ export const FloatingBadge: React.FC<{
             fontWeight: 700,
             fontSize: Math.max(26, Math.round(size * 0.12)),
             letterSpacing: "-0.02em",
-            color: INSIDER_THEME.ink,
+            color: safeTextColor("light", "primary"),
           }}
         >
           {item.label}

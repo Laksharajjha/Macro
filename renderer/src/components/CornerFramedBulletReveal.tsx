@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Img, useCurrentFrame, useVideoConfig } from "remotion";
 import type { MedallionItem } from "../types/storyboard";
 import { FONTS } from "../theme";
-import { INSIDER_THEME } from "../theme/studioTheme";
+import { INSIDER_THEME, safeTextColor } from "../theme/studioTheme";
 import { assetSrc, clamp01, Continuity, crispPop, FloatingBadge, PlusGrid } from "./InsiderShared";
 
 interface CornerFramedBulletRevealProps {
@@ -104,7 +104,7 @@ export const CornerFramedBulletReveal: React.FC<CornerFramedBulletRevealProps> =
               fontSize: isPortrait ? 64 : 56,
               lineHeight: 1.08,
               letterSpacing: "-0.035em",
-              color: INSIDER_THEME.inkHeavy,
+              color: safeTextColor("light", "primary"),
               opacity: clamp01(titleP * 1.4),
               transform: `translate3d(0, ${Math.round((1 - titleP) * 14)}px, 0)`,
             }}
@@ -143,7 +143,7 @@ export const CornerFramedBulletReveal: React.FC<CornerFramedBulletRevealProps> =
                   fontSize: isPortrait ? 46 : 40,
                   lineHeight: 1.18,
                   letterSpacing: "-0.025em",
-                  color: INSIDER_THEME.ink,
+                  color: safeTextColor("light", "primary"),
                 }}
               >
                 {b}

@@ -156,7 +156,7 @@ export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
           fontSize: 13,
           fontWeight: 700,
           letterSpacing: "0.1em",
-          color: "rgba(255,255,255,0.34)",
+          color: palette.isLight ? "rgba(17,17,17,0.36)" : "rgba(255,255,255,0.34)",
         }}
       >
         <span>+ REC // {timecode}</span>
@@ -173,7 +173,7 @@ export const DarkCanvasBackground: React.FC<DarkCanvasBackgroundProps> = ({
           fontFamily: FONTS.mono,
           fontSize: 13,
           fontWeight: 700,
-          color: "rgba(255,255,255,0.28)",
+          color: palette.isLight ? "rgba(17,17,17,0.30)" : "rgba(255,255,255,0.28)",
         }}
       >
         <span>+</span>

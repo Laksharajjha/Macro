@@ -9,6 +9,7 @@ import {
 import { Quote } from "lucide-react";
 import type { KineticQuoteCardScene, VisualTheme } from "../types/storyboard";
 import { FONTS, getThemePalette, hexToRgba } from "../theme";
+import { readableTextOn } from "../theme/studioTheme";
 
 interface KineticQuoteCardProps {
   scene: KineticQuoteCardScene;
@@ -147,11 +148,11 @@ export const KineticQuoteCard: React.FC<KineticQuoteCardProps> = ({
                   borderRadius: 10,
                   backgroundColor: isCurrent ? palette.accent : "transparent",
                   color: isCurrent
-                    ? "#FFFFFF"
+                    ? readableTextOn(palette.accent)
                     : isHighlighted
                     ? palette.textPrimary
                     : palette.isLight
-                    ? "#9C9486"
+                    ? "#6B7280"
                     : "#64748B",
                   transform: `scale(${wordScale}) translate3d(0, 0, 0)`,
                 }}

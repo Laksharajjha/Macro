@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import type { WordTimestamp } from "../types/storyboard";
 import { FONTS } from "../theme";
-import { INSIDER_THEME } from "../theme/studioTheme";
+import { INSIDER_THEME, safeTextColor } from "../theme/studioTheme";
 
 export type TokenStyle = "normal" | "bold" | "italic" | "hero";
 
@@ -72,6 +72,8 @@ interface KineticPhraseOverlayProps {
   fontSize?: number;
   heroSize?: number;
   align?: "left" | "center";
+  /** Canvas surface contrast guard: "light" enforces dark ink (#111111), "dark" uses #FFFFFF. */
+  surface?: "light" | "dark";
   /** Fraction of the beat used for word reveals when no timestamps fall inside the beat. */
   revealWindow?: [number, number];
 }
@@ -89,6 +91,7 @@ export const KineticPhraseOverlay: React.FC<KineticPhraseOverlayProps> = ({
   fontSize = 66,
   heroSize = 124,
   align = "center",
+  surface = "light",
   revealWindow = [0.02, 0.86],
 }) => {
   const frame = useCurrentFrame();
@@ -160,10 +163,11 @@ export const KineticPhraseOverlay: React.FC<KineticPhraseOverlayProps> = ({
         const r = revealFrames[baseIdx + i] ?? 0;
         const prog = i === 0 ? 1 : Math.min(1, Math.max(0, (frame - r) / 2));
 
+        const inkPrimary = safeTextColor(surface, "primary");
         const style: React.CSSProperties =
           tok.style === "hero"
             ? {
-                color: INSIDER_THEME.inkHeavy,
+                color: surface === "light" ? INSIDER_THEME.accent : inkPrimary,
                 fontWeight: 900,
                 fontSize: heroSize,
                 lineHeight: 1.0,
@@ -172,10 +176,15 @@ export const KineticPhraseOverlay: React.FC<KineticPhraseOverlayProps> = ({
                 textAlign: align,
               }
             : tok.style === "bold"
-            ? { color: INSIDER_THEME.inkHeavy, fontWeight: 800 }
+            ? { color: inkPrimary, fontWeight: 800 }
             : tok.style === "italic"
-            ? { color: INSIDER_THEME.body, fontWeight: 600, fontStyle: "italic" }
-            : { color: INSIDER_THEME.body, fontWeight: 500 };
+            ? {
+                color: inkPrimary,
+                fontFamily: FONTS.serif,
+                fontWeight: 700,
+                fontStyle: "italic",
+              }
+            : { color: inkPrimary, fontWeight: 500 };
 
         return (
           <span

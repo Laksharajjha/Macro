@@ -1,5 +1,16 @@
 import { FONTS } from "../theme";
 
+/** Enforce high-contrast ink colors so light studio surfaces never render white-on-white text. */
+export function safeTextColor(
+  surface: "light" | "dark",
+  variant: "primary" | "secondary" = "primary"
+): string {
+  if (surface === "dark") {
+    return variant === "secondary" ? "#A1A1A6" : "#FFFFFF";
+  }
+  return variant === "secondary" ? "#4B5563" : "#111111";
+}
+
 export const STUDIO_THEME = {
   canvasBg: "#F5F5F7",
   canvasGradient: "radial-gradient(circle at 50% 28%, #FFFFFF 0%, #F5F5F7 65%, #EBEBEF 100%)",
@@ -10,11 +21,11 @@ export const STUDIO_THEME = {
   surfaceDark: "#141416",
   surfaceDarkBorder: "1px solid rgba(255, 255, 255, 0.08)",
   surfaceDarkShadow: "0 28px 56px rgba(0, 0, 0, 0.22)",
-  textOnLightPrimary: "#1D1D1F",
-  textOnLightSecondary: "#6E6E73",
-  textOnDarkPrimary: "#F5F5F7",
-  textOnDarkSecondary: "#A1A1A6",
-  watermarkGray: "#86868B",
+  textOnLightPrimary: safeTextColor("light", "primary"),
+  textOnLightSecondary: safeTextColor("light", "secondary"),
+  textOnDarkPrimary: safeTextColor("dark", "primary"),
+  textOnDarkSecondary: safeTextColor("dark", "secondary"),
+  watermarkGray: "#6B7280",
   accentBlue: "#0071E3",
   accentCrimson: "#D70015",
   accentEmerald: "#059669",
@@ -26,11 +37,11 @@ export const APPLE_FONT_STACK = FONTS.sans;
 /** InsiderForce-style pure white studio tokens (no card boxes, directional floating shadows). */
 export const INSIDER_THEME = {
   canvas: "#FFFFFF",
-  ink: "#111111",
-  inkHeavy: "#000000",
-  body: "#222222",
-  slate: "#6E6E73",
-  watermark: "#B0B0B5",
+  ink: safeTextColor("light", "primary"),
+  inkHeavy: "#111111",
+  body: safeTextColor("light", "primary"),
+  slate: safeTextColor("light", "secondary"),
+  watermark: "#6B7280",
   accent: "#0071E3",
   marker: "#FFF1A8",
   gridStroke: "rgba(0, 0, 0, 0.09)",
@@ -48,10 +59,10 @@ export function readableTextOn(hex: string): string {
           .map((c) => c + c)
           .join("")
       : clean;
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) return "#FFFFFF";
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return safeTextColor("light", "primary");
   const r = parseInt(full.slice(0, 2), 16) / 255;
   const g = parseInt(full.slice(2, 4), 16) / 255;
   const b = parseInt(full.slice(4, 6), 16) / 255;
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.6 ? "#111111" : "#FFFFFF";
+  return lum > 0.5 ? safeTextColor("light", "primary") : safeTextColor("dark", "primary");
 }

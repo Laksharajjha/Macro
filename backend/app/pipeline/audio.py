@@ -424,6 +424,83 @@ def _align_scenes_to_timestamps(
     storyboard.word_timestamps = word_timestamps
 
 
+def normalize_text_for_tts(text: str) -> str:
+    """Sanitize and expand shorthands/numbers into natural spoken English for TTS."""
+    if not text:
+        return ""
+
+    out = re.sub(r"<[^>]+>", " ", text)
+    out = re.sub(r"(\*\*|\*|`|_|\^)", "", out)
+
+    # Remove thousands commas inside numeric tokens (e.g. 100,000 -> 100000)
+    while re.search(r"\d,\d{3}", out):
+        out = re.sub(r"(\d),(\d{3})", r"\1\2", out)
+
+    def _expand_100(num_str: str) -> str:
+        return "one hundred" if num_str == "100" else num_str
+
+    # Currency + scale shorthands (must run before generic $)
+    out = re.sub(
+        r"\$(\d+(?:\.\d+)?)\s*(?:T|tn|trillion)\b",
+        lambda m: f"{_expand_100(m.group(1))} trillion dollars",
+        out,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(
+        r"\$(\d+(?:\.\d+)?)\s*(?:B|bn|billion)\b",
+        lambda m: f"{_expand_100(m.group(1))} billion dollars",
+        out,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(
+        r"\$(\d+(?:\.\d+)?)\s*(?:M|mn|million)\b",
+        lambda m: f"{_expand_100(m.group(1))} million dollars",
+        out,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(
+        r"\$(\d+(?:\.\d+)?)\s*(?:K|thousand)\b",
+        lambda m: f"{_expand_100(m.group(1))} thousand dollars",
+        out,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(r"\$(\d+(?:\.\d+)?)\b", r"\1 dollars", out)
+
+    # Scale shorthands without currency (100M -> one hundred million, etc.)
+    out = re.sub(
+        r"\b(\d+(?:\.\d+)?)\s*T\b",
+        lambda m: f"{_expand_100(m.group(1))} trillion",
+        out,
+    )
+    out = re.sub(
+        r"\b(\d+(?:\.\d+)?)\s*B\b",
+        lambda m: f"{_expand_100(m.group(1))} billion",
+        out,
+    )
+    out = re.sub(
+        r"\b(\d+(?:\.\d+)?)\s*M\b",
+        lambda m: f"{_expand_100(m.group(1))} million",
+        out,
+    )
+    out = re.sub(
+        r"\b(\d+(?:\.\d+)?)\s*K\b",
+        lambda m: f"{_expand_100(m.group(1))} thousand",
+        out,
+    )
+
+    # Multipliers, aspect ratios, percentages
+    out = re.sub(r"\b(\d+(?:\.\d+)?)\s*[xX]\b", r"\1 times", out)
+    out = re.sub(r"\b(\d+):(\d+)\b", r"\1 by \2", out)
+    out = re.sub(r"(\d+(?:\.\d+)?)%", lambda m: f"{_expand_100(m.group(1))} percent", out)
+
+    # Ensure "100" / "1000" / "100000" are never misread digit-by-digit ("O O")
+    out = re.sub(r"\b100000\b", "one hundred thousand", out)
+    out = re.sub(r"\b1000\b", "one thousand", out)
+    out = re.sub(r"\b100\b", "one hundred", out)
+
+    return " ".join(out.split()).strip()
+
+
 def _extract_full_narration(storyboard: VideoStoryboard) -> str:
     """Collect plain-text spoken script across all scenes, recovering from visual props if needed."""
     parts: list[str] = []
@@ -463,6 +540,7 @@ def synthesize_and_align(
 ) -> VideoStoryboard:
     """Generate narration audio, normalize to -14 LUFS, transcribe/align words, and frame-align storyboard."""
     full_text = _extract_full_narration(storyboard)
+    tts_text = normalize_text_for_tts(full_text) or full_text
     output_mp3 = _RENDERER_PUBLIC_AUDIO / f"{storyboard.video_id}.mp3"
 
     provider = "mock" if mock_audio else settings.tts_provider.lower()
@@ -480,7 +558,7 @@ def synthesize_and_align(
         elif provider == "elevenlabs":
             logger.info("Synthesizing narration via ElevenLabs /with-timestamps for %s", storyboard.video_id)
             raw_audio = tmp_path / "raw.mp3"
-            word_timestamps = _synthesize_elevenlabs(full_text, raw_audio)
+            word_timestamps = _synthesize_elevenlabs(tts_text, raw_audio)
             _normalize_to_lufs_mp3(raw_audio, output_mp3)
         else:
             logger.info(
@@ -491,14 +569,15 @@ def synthesize_and_align(
             )
             raw_audio = tmp_path / "raw_edge.mp3"
             raw_wav = tmp_path / "raw_espeak.wav"
-            edge_ok = _synthesize_edge_tts(full_text, raw_audio)
+            edge_ok = _synthesize_edge_tts(tts_text, raw_audio)
             if edge_ok and raw_audio.exists() and raw_audio.stat().st_size > 1024:
+                logger.info("TTS provider selected: edge-tts succeeded (%d bytes)", raw_audio.stat().st_size)
                 _normalize_to_lufs_mp3(raw_audio, output_mp3)
-            elif _synthesize_gtts_fallback(full_text, raw_audio):
-                logger.warning("edge-tts failed across retries; using gTTS fallback for %s", storyboard.video_id)
+            elif _synthesize_gtts_fallback(tts_text, raw_audio):
+                logger.warning("edge-tts failed across retries; fell back to gTTS for %s", storyboard.video_id)
                 _normalize_to_lufs_mp3(raw_audio, output_mp3)
-            elif _synthesize_espeak_fallback(full_text, raw_wav):
-                logger.warning("edge-tts and gTTS failed; using espeak-ng fallback for %s", storyboard.video_id)
+            elif _synthesize_espeak_fallback(tts_text, raw_wav):
+                logger.warning("edge-tts and gTTS failed; fell back to espeak-ng for %s", storyboard.video_id)
                 _normalize_to_lufs_mp3(raw_wav, output_mp3)
             else:
                 raise RuntimeError(

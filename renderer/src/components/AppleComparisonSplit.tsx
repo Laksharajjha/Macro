@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
-import { APPLE_FONT_STACK, STUDIO_THEME } from "../theme/studioTheme";
+import { APPLE_FONT_STACK, readableTextOn, STUDIO_THEME } from "../theme/studioTheme";
 import { appleSpring, MaskedLineReveal } from "../motion/appleMotion";
 import { FONTS } from "../theme";
 
@@ -115,7 +115,7 @@ export const AppleComparisonSplit: React.FC<AppleComparisonSplitProps> = ({
                 fontFamily: APPLE_FONT_STACK,
                 fontWeight: 800,
                 fontSize: 20,
-                color: "#FFFFFF",
+                color: readableTextOn(accentColor),
                 flexShrink: 0,
               }}
             >

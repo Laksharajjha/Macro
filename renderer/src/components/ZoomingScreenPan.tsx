@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { WordTimestamp } from "../types/storyboard";
 import { FONTS } from "../theme";
-import { INSIDER_THEME } from "../theme/studioTheme";
+import { INSIDER_THEME, safeTextColor } from "../theme/studioTheme";
 import { KineticPhraseOverlay } from "./KineticPhraseOverlay";
 import { assetSrc, clamp01, Continuity, crispPop } from "./InsiderShared";
 
@@ -121,7 +121,7 @@ export const ZoomingScreenPan: React.FC<ZoomingScreenPanProps> = ({
                     fontFamily: FONTS.sans,
                     fontWeight: 500,
                     fontSize: 20,
-                    color: INSIDER_THEME.slate,
+                    color: safeTextColor("light", "secondary"),
                   }}
                 >
                   {screenUrl || "epxlain.com/brief"}
@@ -136,7 +136,7 @@ export const ZoomingScreenPan: React.FC<ZoomingScreenPanProps> = ({
                     fontSize: 50,
                     lineHeight: 1.12,
                     letterSpacing: "-0.03em",
-                    color: INSIDER_THEME.ink,
+                    color: safeTextColor("light", "primary"),
                   }}
                 >
                   {screenTitle || "Briefing Document"}
@@ -152,7 +152,7 @@ export const ZoomingScreenPan: React.FC<ZoomingScreenPanProps> = ({
                         fontWeight: isHl ? 700 : 500,
                         fontSize: 30,
                         lineHeight: 1.42,
-                        color: INSIDER_THEME.body,
+                        color: safeTextColor("light", "primary"),
                         backgroundColor: isHl ? INSIDER_THEME.marker : "transparent",
                         padding: isHl ? "4px 10px" : "4px 0",
                         borderRadius: 6,

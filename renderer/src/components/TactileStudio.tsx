@@ -11,7 +11,7 @@ import {
 import { Cpu, Sparkles, Terminal } from "lucide-react";
 import type { MedallionItem } from "../types/storyboard";
 import { FONTS, hexToRgba } from "../theme";
-import { STUDIO_THEME } from "../theme/studioTheme";
+import { readableTextOn, safeTextColor, STUDIO_THEME } from "../theme/studioTheme";
 
 /**
  * Clean matte off-white #F5F5F7 Apple Studio backdrop with subtle radial lighting
@@ -177,7 +177,7 @@ export const BezelShowcaseCard: React.FC<BezelShowcaseCardProps> = ({
                   fontFamily: FONTS.mono,
                   fontWeight: 700,
                   fontSize: 15,
-                  color: "#FFFFFF",
+                  color: readableTextOn(accentColor),
                 }}
               >
                 LIVE
@@ -370,7 +370,13 @@ export const MedallionHero: React.FC<MedallionBadgeProps> = ({
         {imgSrc ? (
           <Img
             src={imgSrc}
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: imgSrc.toLowerCase().includes(".svg") ? "contain" : "cover",
+              padding: imgSrc.toLowerCase().includes(".svg") ? Math.round(size * 0.2) : 0,
+              backgroundColor: imgSrc.toLowerCase().includes(".svg") ? "#FFFFFF" : "transparent",
+            }}
           />
         ) : item.monogram ? (
           <span
@@ -378,7 +384,7 @@ export const MedallionHero: React.FC<MedallionBadgeProps> = ({
               fontFamily: FONTS.sans,
               fontWeight: 800,
               fontSize: Math.round(size * 0.34),
-              color: "#FFFFFF",
+              color: safeTextColor("dark", "primary"),
               letterSpacing: "-0.03em",
             }}
           >
@@ -395,7 +401,7 @@ export const MedallionHero: React.FC<MedallionBadgeProps> = ({
             fontFamily: FONTS.sans,
             fontWeight: 700,
             fontSize: 22,
-            color: "#3F3F46",
+            color: safeTextColor("light", "secondary"),
             letterSpacing: "-0.01em",
           }}
         >
@@ -475,8 +481,7 @@ export const EditorialKineticText: React.FC<EditorialKineticTextProps> = ({
   return (
     <div
       style={{
-        fontFamily:
-          "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
+        fontFamily: FONTS.sans,
         fontWeight: 600,
         fontSize,
         lineHeight: 1.18,
@@ -505,7 +510,7 @@ export const EditorialKineticText: React.FC<EditorialKineticTextProps> = ({
             key={idx}
             style={{
               display: "inline-block",
-              color: isHighlighted ? accentColor : "#1D1D1F",
+              color: isHighlighted ? accentColor : safeTextColor("light", "primary"),
               fontWeight: isHighlighted ? 800 : 600,
               opacity,
               transform: `translate3d(0, ${y}px, 0)`,

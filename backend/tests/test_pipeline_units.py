@@ -217,3 +217,88 @@ def test_edge_tts_retries_empty_stream_and_rotates_voices(monkeypatch, tmp_path)
     assert len(attempted_voices) == 2
     assert attempted_voices[0] != attempted_voices[1]
     assert raw_mp3.exists() and raw_mp3.stat().st_size > 1024
+
+
+def test_normalize_text_for_tts_expands_numbers_and_strips_markup() -> None:
+    from app.pipeline.audio import normalize_text_for_tts
+
+    assert normalize_text_for_tts("100 million") == "one hundred million"
+    assert "O O" not in normalize_text_for_tts("100 million")
+    assert normalize_text_for_tts("100M users") == "one hundred million users"
+    assert normalize_text_for_tts("100B valuation") == "one hundred billion valuation"
+    assert normalize_text_for_tts("Over **100 billion** chips") == "Over one hundred billion chips"
+    assert normalize_text_for_tts("Pricing went from $200 to 49x and 71.5x in 9:16 video") == (
+        "Pricing went from 200 dollars to 49 times and 71.5 times in 9 by 16 video"
+    )
+    assert normalize_text_for_tts("<b>Total</b> is ^100^ right now.") == "Total is one hundred right now."
+
+
+def test_enforce_editorial_pacing_splits_slow_beats() -> None:
+    from app.pipeline.analyst import enforce_editorial_pacing
+    from app.schemas.storyboard import VideoStoryboard, ZoomingScreenPanScene
+
+    sb = VideoStoryboard(
+        video_id="pacing_test_01",
+        title="ASML EUV Monopoly",
+        visual_theme="insider_studio",
+        aspect_ratio="9:16",
+        fps=30,
+        total_duration_frames=144,
+        scenes=[
+            ZoomingScreenPanScene(
+                scene_id="beat_slow",
+                start_frame=0,
+                duration_frames=144,  # 4.8s -> should split into 2 rapid beats
+                narration_segment=(
+                    "Their annual filings confirm ASML ships one hundred percent of EUV machines today."
+                ),
+                screen_title="ASML Filing",
+                screen_lines=["Sole supplier of EUV lithography."],
+                zoom_from=1.0,
+                zoom_to=1.3,
+                pan_from=0.0,
+                pan_to=120.0,
+                phrases=["Their filings confirm **ASML**", "ships ^100%^ of EUV"],
+            )
+        ],
+    )
+    paced = enforce_editorial_pacing(sb)
+    assert len(paced.scenes) == 2
+    assert paced.scenes[0].duration_frames <= 96
+    assert paced.scenes[1].duration_frames <= 96
+    assert paced.scenes[0].start_frame == 0
+    assert paced.scenes[1].start_frame == paced.scenes[0].duration_frames
+    assert paced.scenes[0].zoom_to == paced.scenes[1].zoom_from
+
+
+def test_simpleicons_fetch_and_aspect_ratio_guard(monkeypatch, tmp_path) -> None:
+    from app.services import media_fetcher
+
+    assert media_fetcher.resolve_simpleicon_slug("OpenAI") == "openai"
+    assert media_fetcher.resolve_simpleicon_slug("NVIDIA H100") == "nvidia"
+    assert media_fetcher._has_clean_aspect_ratio(1600, 1000) is True
+    assert media_fetcher._has_clean_aspect_ratio(3000, 120) is False  # ultrathin banner rejected
+
+    class _FakeResp:
+        status_code = 200
+        text = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>'
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, url: str):
+            return _FakeResp()
+
+    monkeypatch.setattr(media_fetcher.httpx, "Client", _FakeClient)
+    hit = media_fetcher.fetch_brand_icon("nvidia", tmp_path)
+    assert hit is not None
+    assert hit["credit"] == "SimpleIcons"
+    assert hit["local_path"].endswith("icon_nvidia.svg")
+
