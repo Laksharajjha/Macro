@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 from typing import Any
 
 from google import genai
@@ -19,20 +20,24 @@ from app.schemas.storyboard import (
     AspectRatio,
     BezelHeroScene,
     ComparisonRow,
+    CornerFramedBulletRevealScene,
     EditorialStatSlam,
     EntityFlowEdge,
     EntityFlowNode,
+    FloatingHeroAnchorScene,
     FullBleedDocumentCut,
     KineticQuoteCardScene,
     KineticStatHeroScene,
     LineChartDataPoint,
     MediaFrameCardScene,
     MedallionVersusScene,
+    MultiIconGridPopScene,
     NewspaperHighlightScene,
     NodeFlowDiagramScene,
     Scene,
     ScrubbingTimelineScene,
     ScrubMilestone,
+    SequentialFlowBuildScene,
     SplitVersusClashScene,
     TactileExplainerScene,
     TerminalCodeRevealScene,
@@ -40,6 +45,7 @@ from app.schemas.storyboard import (
     TransitionType,
     VideoStoryboard,
     VisualTheme,
+    ZoomingScreenPanScene,
 )
 
 logger = logging.getLogger(__name__)
@@ -108,6 +114,7 @@ Build a strict JSON VideoStoryboard using the modular visual components:
 18. "MultiIconGridPop" (insider_studio): 2-4 `items` (medallions) popping into a grid + `phrases`.
 
 KINETIC PHRASE MARKUP (insider_studio `phrases`): 3-7 words per phrase, mirroring the narration words in order. Wrap heavy-bold words in **double asterisks**, italic emphasis in _underscores_, and oversized hero numbers in ^carets^ (e.g. "^49x^", "**$20** > **$200**").
+CRITICAL VOICEOVER RULE: EVERY single scene MUST include a non-empty plain-text `narration_segment` (5-12 spoken words without **, ^, or _ markup) so the TTS voiceover has spoken script for every beat. Never leave `narration_segment` empty!
 
 Each scene can also specify `layout_mode`: "auto" | "full_bleed" | "split_screen" | "word_slam" | "card".
 
@@ -281,9 +288,37 @@ def validate_and_repair_beat_diversity(storyboard: VideoStoryboard) -> VideoStor
     return storyboard
 
 
+def _strip_phrase_markup(text: str) -> str:
+    return re.sub(r"(\*\*|\^|_)", "", text).strip()
+
+
 def sanitize_scene_props(scene: Scene, fallback_title: str = "KEY SIGNAL") -> Scene:
-    """Ensure every modular scene has non-empty required props or downgrade gracefully."""
-    narration = (scene.narration_segment or "").strip()
+    """Ensure every modular scene has non-empty narration_segment and required props."""
+    raw_narration = (scene.narration_segment or "").strip()
+    if not raw_narration:
+        recovered = ""
+        phrases = getattr(scene, "phrases", None)
+        if isinstance(phrases, list) and phrases:
+            recovered = " ".join(str(p).strip() for p in phrases if str(p).strip())
+        elif getattr(scene, "editorial_text", ""):
+            recovered = str(getattr(scene, "editorial_text"))
+        elif getattr(scene, "bullets", None):
+            recovered = " ".join(str(b).strip() for b in getattr(scene, "bullets") if str(b).strip())
+        elif getattr(scene, "quote_text", ""):
+            recovered = str(getattr(scene, "quote_text"))
+        elif getattr(scene, "headline_text", ""):
+            recovered = str(getattr(scene, "headline_text"))
+        elif getattr(scene, "result_label", ""):
+            stat = str(getattr(scene, "result_stat", "")).strip()
+            recovered = f"{stat} {getattr(scene, 'result_label')}".strip()
+        elif getattr(scene, "headline", ""):
+            recovered = str(getattr(scene, "headline"))
+        elif getattr(scene, "title", ""):
+            recovered = str(getattr(scene, "title"))
+        raw_narration = recovered
+
+    narration = _strip_phrase_markup(raw_narration) or fallback_title
+    scene.narration_segment = narration
     accent = getattr(scene, "accent_color", "#2563EB")
 
     def _downgrade_to_quote(reason: str) -> KineticQuoteCardScene:
@@ -372,6 +407,19 @@ def sanitize_scene_props(scene: Scene, fallback_title: str = "KEY SIGNAL") -> Sc
     elif isinstance(scene, FullBleedDocumentCut):
         if not scene.headline_text.strip():
             scene.headline_text = narration[:90] or fallback_title
+    elif isinstance(scene, (FloatingHeroAnchorScene, ZoomingScreenPanScene, MultiIconGridPopScene)):
+        if not scene.phrases:
+            scene.phrases = [narration[:60]]
+        if isinstance(scene, MultiIconGridPopScene) and not scene.headline.strip():
+            scene.headline = narration[:48]
+    elif isinstance(scene, SequentialFlowBuildScene):
+        if not scene.phrases and narration:
+            scene.phrases = [narration[:60]]
+    elif isinstance(scene, CornerFramedBulletRevealScene):
+        if not scene.title.strip():
+            scene.title = fallback_title[:48]
+        if not scene.bullets and narration:
+            scene.bullets = [narration[:56]]
 
     return scene
 

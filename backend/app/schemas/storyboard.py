@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -64,8 +65,30 @@ class BaseScene(BaseModel):
         out = dict(data)
         if "scene_type" not in out and "visual_type" in out:
             out["scene_type"] = out["visual_type"]
-        if "narration_segment" not in out and "narration" in out:
-            out["narration_segment"] = out["narration"]
+        if not str(out.get("narration_segment") or "").strip():
+            for alias in ("narration", "voiceover", "spoken_text", "script", "text"):
+                if str(out.get(alias) or "").strip():
+                    out["narration_segment"] = str(out[alias]).strip()
+                    break
+        if not str(out.get("narration_segment") or "").strip():
+            recovered = ""
+            if isinstance(out.get("phrases"), list) and out["phrases"]:
+                recovered = " ".join(str(p).strip() for p in out["phrases"] if str(p).strip())
+            elif str(out.get("editorial_text") or "").strip():
+                recovered = str(out["editorial_text"]).strip()
+            elif isinstance(out.get("bullets"), list) and out["bullets"]:
+                recovered = " ".join(str(b).strip() for b in out["bullets"] if str(b).strip())
+            elif str(out.get("quote_text") or "").strip():
+                recovered = str(out["quote_text"]).strip()
+            elif str(out.get("headline_text") or "").strip():
+                recovered = str(out["headline_text"]).strip()
+            elif str(out.get("result_label") or "").strip():
+                stat = str(out.get("result_stat") or "").strip()
+                recovered = f"{stat} {out['result_label']}".strip()
+            elif str(out.get("headline") or "").strip():
+                recovered = str(out["headline"]).strip()
+            if recovered:
+                out["narration_segment"] = re.sub(r"(\*\*|\^|_)", "", recovered).strip()
         if "duration_frames" not in out and "duration_seconds" in out:
             try:
                 sec = float(out["duration_seconds"])

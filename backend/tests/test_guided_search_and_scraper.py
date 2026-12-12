@@ -11,7 +11,8 @@ from app.core.config import settings
 from app.db.session import SessionLocal
 from app.main import app
 from app.models.video import VideoJob
-from app.pipeline import analyst, scout, scraper
+from app.pipeline import analyst, audio, scout, scraper
+from app.schemas.storyboard import VideoStoryboard
 
 
 def test_search_guided_topics_parses_gnews_hn_and_arxiv_and_excludes(monkeypatch) -> None:
@@ -357,3 +358,35 @@ def test_api_guided_search_and_job_creation_with_source_urls(monkeypatch) -> Non
     assert dash.status_code == 200
     assert "Search Angles" in dash.text
     assert "/api/scout/search" in dash.text
+
+
+def test_narration_segment_recovered_from_phrases_and_editorial_text() -> None:
+    """Ensure omitted narration_segment fields never leave TTS with empty text."""
+    raw = {
+        "video_id": "epxlain_asml_recovery_test",
+        "title": "Why ASML Controls Every 2nm Chip",
+        "visual_theme": "insider_studio",
+        "aspect_ratio": "9:16",
+        "fps": 30,
+        "total_duration_frames": 180,
+        "scenes": [
+            {
+                "scene_id": "s1",
+                "scene_type": "FloatingHeroAnchor",
+                "phrases": ["**One Dutch company**", "owns ^100%^ of EUV"],
+                "narration_segment": "",
+            },
+            {
+                "scene_id": "s2",
+                "scene_type": "ZoomingScreenPan",
+                "phrases": ["Costs **$380M** per _machine_"],
+            },
+        ],
+    }
+    sb = VideoStoryboard.model_validate(raw)
+    sb.scenes = [analyst.sanitize_scene_props(sc, fallback_title=sb.title) for sc in sb.scenes]
+    assert sb.scenes[0].narration_segment == "One Dutch company owns 100% of EUV"
+    assert sb.scenes[1].narration_segment == "Costs $380M per machine"
+    extracted = audio._extract_full_narration(sb)
+    assert "One Dutch company owns 100% of EUV" in extracted
+    assert "Costs $380M per machine" in extracted

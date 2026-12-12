@@ -424,14 +424,45 @@ def _align_scenes_to_timestamps(
     storyboard.word_timestamps = word_timestamps
 
 
+def _extract_full_narration(storyboard: VideoStoryboard) -> str:
+    """Collect plain-text spoken script across all scenes, recovering from visual props if needed."""
+    parts: list[str] = []
+    for s in storyboard.scenes:
+        text = (s.narration_segment or "").strip()
+        if not text:
+            phrases = getattr(s, "phrases", None)
+            if isinstance(phrases, list) and phrases:
+                text = " ".join(str(p).strip() for p in phrases if str(p).strip())
+            elif getattr(s, "editorial_text", ""):
+                text = str(getattr(s, "editorial_text")).strip()
+            elif getattr(s, "bullets", None):
+                text = " ".join(str(b).strip() for b in getattr(s, "bullets") if str(b).strip())
+            elif getattr(s, "quote_text", ""):
+                text = str(getattr(s, "quote_text")).strip()
+            elif getattr(s, "headline_text", ""):
+                text = str(getattr(s, "headline_text")).strip()
+            elif getattr(s, "headline", ""):
+                text = str(getattr(s, "headline")).strip()
+        clean = re.sub(r"(\*\*|\^|_)", "", text).strip()
+        if clean:
+            if not s.narration_segment.strip():
+                s.narration_segment = clean
+            parts.append(clean)
+
+    full_text = " ".join(parts).strip()
+    if not full_text:
+        fallback = f"{storyboard.title}. {storyboard.description}".strip(". ").strip()
+        logger.warning("Storyboard scenes had empty narration_segment; falling back to title/description for TTS.")
+        full_text = fallback or "Macro Pulse market brief."
+    return full_text
+
+
 def synthesize_and_align(
     storyboard: VideoStoryboard,
     mock_audio: bool = False,
 ) -> VideoStoryboard:
     """Generate narration audio, normalize to -14 LUFS, transcribe/align words, and frame-align storyboard."""
-    full_text = " ".join(
-        s.narration_segment.strip() for s in storyboard.scenes if s.narration_segment.strip()
-    )
+    full_text = _extract_full_narration(storyboard)
     output_mp3 = _RENDERER_PUBLIC_AUDIO / f"{storyboard.video_id}.mp3"
 
     provider = "mock" if mock_audio else settings.tts_provider.lower()
