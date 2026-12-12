@@ -13,6 +13,7 @@ from google.genai import types
 from app.core.config import settings
 from app.pipeline.llm import generate_with_fallback
 from app.pipeline.scout import MarketSeries, TopicCandidate
+from app.pipeline.scraper import scrape_topic_context
 from app.schemas.storyboard import (
     AccentColor,
     AspectRatio,
@@ -645,8 +646,23 @@ def generate_storyboard(
     candidate: TopicCandidate,
     target_seconds: int = 45,
     aspect_ratio: AspectRatio = "9:16",
+    source_urls: list[str] | None = None,
+    search_query: str = "",
+    scraped_context: str = "",
 ) -> VideoStoryboard:
-    """Generate a validated, diversity-enforced VideoStoryboard using Gemini or fallback."""
+    """Generate a validated, diversity-enforced VideoStoryboard using Gemini + scraped article context."""
+    context_text = scraped_context.strip()
+    if not context_text and (source_urls or search_query.strip()):
+        try:
+            context_text = scrape_topic_context(
+                candidate.title,
+                source_urls or [],
+                search_query=search_query,
+            )
+        except Exception as exc:
+            logger.warning("On-demand article scraping failed for '%s': %s", candidate.title, exc)
+            context_text = ""
+
     if not settings.gemini_api_key:
         logger.info("GEMINI_API_KEY not set; using deterministic verified mock storyboard.")
         return build_mock_storyboard(
@@ -681,8 +697,16 @@ def generate_storyboard(
         approx_scenes = max(7, min(65, round(target_seconds / 6)))
         mode_note = "16:9 Landscape Deep-Dive (structured chapters, rapid 8-16 word pacing)."
 
+    scraped_block = (
+        f"\nScraped Verified Article Context (USE THESE EXACT FACTS, DATES, AND NUMBERS):\n{context_text}\n"
+        if context_text
+        else ""
+    )
+    query_line = f"Search Query Focus: {search_query}\n" if search_query.strip() else ""
+
     user_prompt = (
         f"Topic: {candidate.title}\n"
+        f"{query_line}"
         f"Genre: {candidate.genre}\n"
         f"Assigned Accent Color: {accent}\n"
         f"Aspect Ratio: {aspect_ratio} ({mode_note})\n"
@@ -691,6 +715,7 @@ def generate_storyboard(
         f"Live Headlines: {json.dumps(candidate.news_headlines)}\n"
         f"Target Duration: {target_seconds} seconds ({target_seconds * 30} frames at fps=30)\n"
         f"Target Beat Count: ~{approx_scenes} beats\n"
+        f"{scraped_block}"
         f"Verified Data:\n{json.dumps(series_payload, indent=2)}\n\n"
         "Generate the complete VideoStoryboard JSON now."
     )

@@ -43,6 +43,8 @@ def ensure_sqlite_schema() -> None:
             "selected_thumbnail_index": "INTEGER DEFAULT 0",
             "artifact_tag": "VARCHAR(128)",
             "github_run_id": "VARCHAR(64)",
+            "search_query": "VARCHAR(256)",
+            "source_urls_json": "TEXT",
             "scheduled_publish_at": "DATETIME",
             "youtube_video_id": "VARCHAR(64)",
         }
@@ -57,6 +59,8 @@ def ensure_sqlite_schema() -> None:
             "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS selected_thumbnail_index INTEGER DEFAULT 0",
             "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS artifact_tag VARCHAR(128)",
             "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS github_run_id VARCHAR(64)",
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS search_query VARCHAR(256)",
+            "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS source_urls_json TEXT",
             "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS scheduled_publish_at TIMESTAMPTZ",
             "ALTER TABLE video_jobs ADD COLUMN IF NOT EXISTS youtube_video_id VARCHAR(64)",
         ]

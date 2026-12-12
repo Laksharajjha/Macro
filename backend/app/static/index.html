@@ -125,14 +125,16 @@
 
   <div class="panel" style="margin-bottom: 24px;">
     <div class="panel-header">
-      <h2>Custom Topic Generator</h2>
+      <h2>Guided Topic Search</h2>
+      <span class="muted">Step 1: Search live news angles &rarr; Step 2: Scrape articles &amp; generate</span>
     </div>
     <div class="controls">
-      <input id="customTopic" type="text" placeholder="e.g. Why Open-Weight AI Models Are Disrupting Cloud Margins" />
+      <input id="customTopic" type="text" placeholder="Type a keyword or company (e.g. ASML, OpenAI, Nvidia, Copper) and press Enter..." onkeydown="if (event.key === 'Enter') searchGuidedAngles()" />
+      <button class="btn-cyan" onclick="searchGuidedAngles()">Search Angles</button>
       <label class="small" for="scheduleInput">Schedule Release (Optional):</label>
       <input id="scheduleInput" type="datetime-local" />
-      <button class="btn-cyan" onclick="createJob(document.getElementById('customTopic').value, document.getElementById('genreFilter').value || 'ai_tech', '9:16', 35)">Generate Short (9:16)</button>
-      <button class="btn-gold" onclick="createJob(document.getElementById('customTopic').value, document.getElementById('genreFilter').value || 'ai_tech', '16:9', 60)">Generate Deep-Dive (16:9)</button>
+      <button class="btn-ghost" title="Skip guided search and generate directly from your input" onclick="createJob(document.getElementById('customTopic').value, document.getElementById('genreFilter').value || 'ai_tech', '9:16', 35)">Direct Generate (9:16)</button>
+      <button class="btn-ghost" title="Skip guided search and generate 16:9 directly" onclick="createJob(document.getElementById('customTopic').value, document.getElementById('genreFilter').value || 'ai_tech', '16:9', 60)">Direct (16:9)</button>
     </div>
   </div>
 
@@ -166,6 +168,8 @@
 
     const seenTopicTitles = new Set();
     let currentCandidates = [];
+    let currentMode = "trending";
+    let lastSearchQuery = "";
 
     function escapeHtml(str) {
       return String(str || "")
@@ -178,26 +182,67 @@
     function renderCandidates() {
       const el = document.getElementById("scoutList");
       if (!currentCandidates.length) {
-        el.innerHTML = '<p class="muted">No fresh candidates found. Try clearing filters or scanning again.</p>';
+        el.innerHTML = '<p class="muted">No fresh candidates found. Try a different keyword or scan trending topics.</p>';
         return;
       }
-      el.innerHTML = currentCandidates.map((c, idx) => `
-        <div class="item">
-          <div class="row-top">
-            <div style="display:flex; gap:8px; align-items:center;">
-              <span class="badge">${escapeHtml(c.genre)}</span>
-              <span class="badge warn">Viral Score: ${c.viral_potential_score}/100</span>
+      el.innerHTML = currentCandidates.map((c, idx) => {
+        const subtitle = c.hook_subtitle || c.hook_angle || "";
+        const score = c.viral_score !== undefined ? c.viral_score : c.viral_potential_score;
+        const sourceUrls = Array.isArray(c.source_urls) ? c.source_urls : [];
+        const srcCount = sourceUrls.length;
+        const genre = c.genre || (document.getElementById("genreFilter").value || "ai_tech");
+        return `
+          <div class="item">
+            <div class="row-top">
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                ${c.search_query ? `<span class="badge">QUERY: ${escapeHtml(c.search_query.toUpperCase())}</span>` : ""}
+                <span class="badge">${escapeHtml(genre)}</span>
+                ${srcCount ? `<span class="badge">${srcCount} ${srcCount === 1 ? "SOURCE" : "SOURCES"}</span>` : ""}
+                ${c.published_at ? `<span class="muted">${escapeHtml(c.published_at)}</span>` : ""}
+                <span class="badge warn">Viral Score: ${score}/100</span>
+              </div>
+              <button class="btn-ghost" style="padding:2px 9px; font-size:16px; line-height:1;" title="Dismiss angle" onclick="dismissTopic(${idx})">&times;</button>
             </div>
-            <button class="btn-ghost" style="padding:2px 9px; font-size:16px; line-height:1;" title="Dismiss &amp; load next fresh topic" onclick="dismissTopic(${idx})">&times;</button>
+            <strong>${escapeHtml(c.title)}</strong>
+            <div class="muted">${escapeHtml(subtitle)}</div>
+            ${srcCount ? `<div class="muted" style="font-size:12px;">Will scrape ${srcCount} article ${srcCount === 1 ? "source" : "sources"} before scripting</div>` : ""}
+            <div class="controls">
+              <button class="btn-cyan" onclick="generateFromCandidate(${idx}, '9:16', 35)">Generate Short (9:16)</button>
+              <button class="btn-gold" onclick="generateFromCandidate(${idx}, '16:9', 60)">Generate Deep-Dive (16:9)</button>
+            </div>
           </div>
-          <strong>${escapeHtml(c.title)}</strong>
-          <div class="muted">${escapeHtml(c.hook_angle)}</div>
-          <div class="controls">
-            <button class="btn-cyan" onclick="createJob('${c.title.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', '${c.genre}', '9:16', 35)">Generate Short (9:16)</button>
-            <button class="btn-gold" onclick="createJob('${c.title.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', '${c.genre}', '16:9', 60)">Generate Deep-Dive (16:9)</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
+    }
+
+    async function searchGuidedAngles() {
+      const input = document.getElementById("customTopic");
+      const query = (input.value || "").trim();
+      if (!query) return alert("Enter a keyword to search (e.g. ASML).");
+      const el = document.getElementById("scoutList");
+      const genre = document.getElementById("genreFilter").value || "ai_tech";
+      currentMode = "search";
+      lastSearchQuery = query;
+      currentCandidates.forEach(c => seenTopicTitles.add(c.title));
+      el.innerHTML = `<p class="muted">Searching Google News, Hacker News &amp; ArXiv for "${escapeHtml(query)}"...</p>`;
+      const res = await fetch("/api/scout/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query,
+          genre,
+          limit: 5,
+          exclude_titles: Array.from(seenTopicTitles).slice(-80)
+        })
+      });
+      const items = await res.json();
+      if (Array.isArray(items)) {
+        items.forEach(c => seenTopicTitles.add(c.title));
+        currentCandidates = items;
+      } else {
+        currentCandidates = [];
+      }
+      renderCandidates();
     }
 
     async function fetchScoutBatch(limit) {
@@ -216,6 +261,8 @@
 
     async function scanTrending() {
       const el = document.getElementById("scoutList");
+      currentMode = "trending";
+      lastSearchQuery = "";
       currentCandidates.forEach(c => seenTopicTitles.add(c.title));
       el.innerHTML = '<p class="muted">Scanning live feeds (HN, TechCrunch, Verge, Ars, ArXiv, Google News, BBC, CNBC, SEC EDGAR, FRED)...</p>';
       let items = await fetchScoutBatch(8);
@@ -235,15 +282,31 @@
       }
       currentCandidates.splice(idx, 1);
       renderCandidates();
-      const nextItems = await fetchScoutBatch(1);
-      if (nextItems && nextItems.length) {
-        nextItems.forEach(c => seenTopicTitles.add(c.title));
-        currentCandidates.push(nextItems[0]);
-        renderCandidates();
+      if (currentMode === "trending") {
+        const nextItems = await fetchScoutBatch(1);
+        if (nextItems && nextItems.length) {
+          nextItems.forEach(c => seenTopicTitles.add(c.title));
+          currentCandidates.push(nextItems[0]);
+          renderCandidates();
+        }
       }
     }
 
-    async function createJob(topic, genre, aspectRatio, targetSeconds) {
+    async function generateFromCandidate(idx, aspectRatio, targetSeconds) {
+      const c = currentCandidates[idx];
+      if (!c) return;
+      const genre = c.genre || (document.getElementById("genreFilter").value || "ai_tech");
+      await createJob(
+        c.title,
+        genre,
+        aspectRatio,
+        targetSeconds,
+        Array.isArray(c.source_urls) ? c.source_urls : [],
+        c.search_query || lastSearchQuery || ""
+      );
+    }
+
+    async function createJob(topic, genre, aspectRatio, targetSeconds, sourceUrls = [], searchQuery = "") {
       if (!topic || !topic.trim()) return alert("Please enter a topic.");
       await fetch("/api/jobs", {
         method: "POST",
@@ -253,6 +316,8 @@
           genre,
           aspect_ratio: aspectRatio,
           target_seconds: targetSeconds,
+          source_urls: sourceUrls,
+          search_query: searchQuery,
           scheduled_publish_at: getGlobalScheduleIso()
         })
       });

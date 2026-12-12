@@ -4,19 +4,28 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import html
 import io
+import json
 import logging
 import math
 import re
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Literal
+from urllib.parse import quote_plus
 
 import httpx
 import yfinance as yf
+from bs4 import BeautifulSoup
+from google import genai
+from google.genai import types
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.pipeline.llm import generate_with_fallback
 
 logger = logging.getLogger(__name__)
 
@@ -962,3 +971,302 @@ def build_topic_candidate_for_query(
         news_headlines=headlines,
         series=series_list,
     )
+
+
+class _GuidedAngleItem(BaseModel):
+    title: str
+    hook_subtitle: str
+    viral_score: float = Field(ge=0.0, le=100.0)
+    source_urls: list[str] = Field(default_factory=list)
+    published_at: str = ""
+
+
+class _GuidedAngleResponse(BaseModel):
+    angles: list[_GuidedAngleItem] = Field(default_factory=list)
+
+
+def _format_pub_date(raw_date: str) -> str:
+    """Normalize RFC-2822 or ISO date strings into concise YYYY-MM-DD format."""
+    text = (raw_date or "").strip()
+    if not text:
+        return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if len(text) >= 10 and re.match(r"^\d{4}-\d{2}-\d{2}", text):
+        return text[:10]
+    try:
+        return parsedate_to_datetime(text).strftime("%Y-%m-%d")
+    except Exception:
+        return text[:16]
+
+
+def _strip_snippet_html(raw: str) -> str:
+    if not raw:
+        return ""
+    text = BeautifulSoup(raw, "html.parser").get_text(" ", strip=True)
+    return " ".join(html.unescape(text).split())[:280]
+
+
+def _search_google_news_rss(query: str, limit: int = 8) -> list[dict[str, Any]]:
+    """Query Google News RSS search feed for a specific keyword."""
+    url = f"https://news.google.com/rss/search?q={quote_plus(query)}&hl=en-US&gl=US&ceid=US:en"
+    headers = {"User-Agent": settings.sec_user_agent or "MacroPulseStudio/1.0"}
+    with httpx.Client(timeout=8.0, follow_redirects=True, headers=headers) as client:
+        resp = client.get(url)
+        resp.raise_for_status()
+    root = ET.fromstring(resp.text)
+    items: list[dict[str, Any]] = []
+    for node in root.findall("./channel/item")[:limit]:
+        title = (node.findtext("title") or "").strip()
+        link = (node.findtext("link") or "").strip()
+        pub_date = _format_pub_date(node.findtext("pubDate") or "")
+        snippet = _strip_snippet_html(node.findtext("description") or "")
+        if title:
+            items.append(
+                {
+                    "source": "Google News",
+                    "title": title,
+                    "snippet": snippet or title,
+                    "url": link,
+                    "published_at": pub_date,
+                    "engagement": 25,
+                }
+            )
+    return items
+
+
+def _search_hn_algolia(query: str, limit: int = 10) -> list[dict[str, Any]]:
+    """Query Hacker News Algolia Search API for recent stories matching query."""
+    url = f"https://hn.algolia.com/api/v1/search_by_date?query={quote_plus(query)}&tags=story&hitsPerPage={limit}"
+    headers = {"User-Agent": settings.sec_user_agent or "MacroPulseStudio/1.0"}
+    with httpx.Client(timeout=8.0, follow_redirects=True, headers=headers) as client:
+        resp = client.get(url)
+        resp.raise_for_status()
+        hits = resp.json().get("hits", [])
+
+    items: list[dict[str, Any]] = []
+    for hit in hits[:limit]:
+        title = (hit.get("title") or "").strip()
+        if not title:
+            continue
+        object_id = str(hit.get("objectID") or "").strip()
+        story_url = (hit.get("url") or "").strip() or (
+            f"https://news.ycombinator.com/item?id={object_id}" if object_id else ""
+        )
+        points = int(hit.get("points") or 0)
+        comments = int(hit.get("num_comments") or 0)
+        snippet = _strip_snippet_html(hit.get("story_text") or "") or (
+            f"Hacker News discussion ({points} pts, {comments} comments): {title}"
+        )
+        items.append(
+            {
+                "source": "Hacker News",
+                "title": title,
+                "snippet": snippet,
+                "url": story_url,
+                "published_at": _format_pub_date(str(hit.get("created_at") or "")),
+                "engagement": points + comments * 2,
+            }
+        )
+    return items
+
+
+def _search_arxiv_query(query: str, limit: int = 5) -> list[dict[str, Any]]:
+    """Query ArXiv Atom search API for papers matching query."""
+    url = f"http://export.arxiv.org/api/query?search_query=all:{quote_plus(query)}&max_results={limit}&sortBy=submittedDate"
+    headers = {"User-Agent": settings.sec_user_agent or "MacroPulseStudio/1.0"}
+    with httpx.Client(timeout=8.0, follow_redirects=True, headers=headers) as client:
+        resp = client.get(url)
+        resp.raise_for_status()
+    root = ET.fromstring(resp.text)
+    ns = "{http://www.w3.org/2005/Atom}"
+    items: list[dict[str, Any]] = []
+    for entry in root.findall(f"./{ns}entry")[:limit]:
+        title_el = entry.find(f"{ns}title")
+        summary_el = entry.find(f"{ns}summary")
+        id_el = entry.find(f"{ns}id")
+        pub_el = entry.find(f"{ns}published")
+        title = " ".join((title_el.text or "").split()) if title_el is not None else ""
+        if not title:
+            continue
+        link = (id_el.text or "").strip() if id_el is not None else ""
+        for link_el in entry.findall(f"{ns}link"):
+            if link_el.attrib.get("rel") == "alternate" and link_el.attrib.get("href"):
+                link = link_el.attrib["href"]
+                break
+        summary = " ".join((summary_el.text or "").split())[:260] if summary_el is not None else ""
+        items.append(
+            {
+                "source": "ArXiv",
+                "title": title,
+                "snippet": summary or title,
+                "url": link,
+                "published_at": _format_pub_date((pub_el.text or "") if pub_el is not None else ""),
+                "engagement": 18,
+            }
+        )
+    return items
+
+
+def _heuristic_guided_angles(
+    query: str,
+    genre: Genre,
+    raw_items: list[dict[str, Any]],
+    excluded_keys: set[str],
+    limit: int,
+) -> list[dict[str, Any]]:
+    """Group and rank fetched search items into distinct video angles without an LLM call."""
+    # Sort by engagement descending while keeping diverse sources mixed
+    ordered = sorted(
+        raw_items,
+        key=lambda x: (int(x.get("engagement") or 0), 1 if x.get("source") == "Google News" else 0),
+        reverse=True,
+    )
+    angles: list[dict[str, Any]] = []
+    seen_titles: set[str] = set()
+    all_urls = [it["url"] for it in ordered if it.get("url")]
+
+    for idx, item in enumerate(ordered):
+        raw_title = (item.get("title") or "").strip()
+        if not raw_title:
+            continue
+        clean_title = re.sub(r"\s+-\s+[^-]+$", "", raw_title).strip() or raw_title
+        key = _normalize_title_key(clean_title)
+        if not key or key in excluded_keys or key in seen_titles:
+            continue
+        seen_titles.add(key)
+
+        # Pair the primary article URL with up to 2 related secondary URLs for richer context
+        urls: list[str] = []
+        if item.get("url"):
+            urls.append(item["url"])
+        for extra_url in all_urls:
+            if extra_url not in urls and len(urls) < 3:
+                urls.append(extra_url)
+
+        score = round(min(96.0, max(68.0, 88.0 - idx * 3.5 + min(8.0, float(item.get("engagement") or 0) * 0.05))), 1)
+        snippet = (item.get("snippet") or "").strip()
+        hook_subtitle = (
+            f"[{item.get('source', 'News')}] {snippet}"
+            if snippet and snippet.lower() != clean_title.lower()
+            else _rewrite_curiosity_hook(clean_title, genre)
+        )
+        angles.append(
+            {
+                "title": clean_title,
+                "hook_subtitle": hook_subtitle[:220],
+                "viral_score": score,
+                "source_urls": urls,
+                "published_at": item.get("published_at") or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                "search_query": query,
+                "genre": genre,
+            }
+        )
+        if len(angles) >= limit:
+            break
+
+    return angles
+
+
+def search_guided_topics(
+    query: str,
+    genre: str = "ai_tech",
+    exclude_titles: list[str] | None = None,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Search Google News RSS, HN Algolia, and ArXiv for `query` and synthesize distinct video angles."""
+    clean_query = " ".join((query or "").split())
+    if not clean_query:
+        return []
+
+    resolved_genre: Genre = normalize_genre(genre) or "ai_tech"
+    excluded_keys = {_normalize_title_key(t) for t in (exclude_titles or []) if _normalize_title_key(t)}
+
+    raw_items: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = {
+            "gnews": pool.submit(_search_google_news_rss, clean_query, 8),
+            "hn": pool.submit(_search_hn_algolia, clean_query, 10),
+            "arxiv": pool.submit(_search_arxiv_query, clean_query, 5),
+        }
+        for name, fut in futures.items():
+            try:
+                raw_items.extend(fut.result(timeout=10.0))
+            except Exception as exc:
+                logger.warning("Guided search source '%s' failed for '%s': %s", name, clean_query, exc)
+
+    if not raw_items:
+        return []
+
+    valid_urls = {it["url"] for it in raw_items if it.get("url")}
+    fallback_urls = [it["url"] for it in raw_items if it.get("url")][:3]
+    latest_date = next((it["published_at"] for it in raw_items if it.get("published_at")), "")
+
+    # Try Gemini synthesis when API key is available, falling back smoothly to heuristic grouping
+    if settings.gemini_api_key:
+        try:
+            client = genai.Client(api_key=settings.gemini_api_key)
+            compact_evidence = [
+                {
+                    "source": it["source"],
+                    "title": it["title"],
+                    "snippet": it["snippet"][:200],
+                    "published_at": it["published_at"],
+                    "url": it["url"],
+                }
+                for it in raw_items[:18]
+            ]
+            prompt = (
+                f"Keyword Query: {clean_query}\n"
+                f"Target Editorial Pillar: {resolved_genre}\n"
+                f"Excluded Titles (DO NOT repeat): {json.dumps(list(exclude_titles or []))}\n"
+                f"Live Multi-Source Search Results:\n{json.dumps(compact_evidence, indent=2)}\n\n"
+                f"Synthesize {limit} distinct, concrete, high-retention video story angles specifically about '{clean_query}'. "
+                "Each angle MUST:\n"
+                "- Have a sharp, curiosity-driven title anchored in a concrete event, tension, or number from the sources.\n"
+                "- Include `hook_subtitle` explaining the surprising contrarian angle or concrete stakes (1-2 sentences).\n"
+                "- Provide `viral_score` (0-100).\n"
+                "- Copy 1-3 real matching URLs directly from the provided search results into `source_urls` (NEVER invent URLs).\n"
+                "- Include the most relevant `published_at` date from those sources.\n"
+                "Ensure every angle explores a DIFFERENT facet (e.g., supply chain bottleneck, regulation, competitive moat, unit economics, technical breakthrough)."
+            )
+            resp = generate_with_fallback(
+                client,
+                model=settings.gemini_scout_model or settings.gemini_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_json_schema=_GuidedAngleResponse.model_json_schema(),
+                    temperature=0.35,
+                ),
+            )
+            if resp.text:
+                parsed = _GuidedAngleResponse.model_validate_json(resp.text)
+                synthesized: list[dict[str, Any]] = []
+                seen_keys: set[str] = set()
+                for item in parsed.angles:
+                    key = _normalize_title_key(item.title)
+                    if not key or key in excluded_keys or key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    verified_urls = [u for u in item.source_urls if u in valid_urls][:3]
+                    if not verified_urls:
+                        verified_urls = fallback_urls
+                    synthesized.append(
+                        {
+                            "title": item.title.strip(),
+                            "hook_subtitle": item.hook_subtitle.strip(),
+                            "viral_score": round(float(item.viral_score), 1),
+                            "source_urls": verified_urls,
+                            "published_at": (item.published_at or latest_date).strip(),
+                            "search_query": clean_query,
+                            "genre": resolved_genre,
+                        }
+                    )
+                    if len(synthesized) >= limit:
+                        break
+                if synthesized:
+                    synthesized.sort(key=lambda a: a["viral_score"], reverse=True)
+                    return synthesized
+        except Exception as exc:
+            logger.warning("Gemini guided-topic synthesis failed, using heuristic fallback: %s", exc)
+
+    return _heuristic_guided_angles(clean_query, resolved_genre, raw_items, excluded_keys, limit=limit)

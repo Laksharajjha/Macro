@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import logging
 import os
 import subprocess
@@ -81,6 +82,11 @@ def run_render_mode(
         active_job_id = job.id
         job_topic = job.topic
         job_genre = job.genre
+        job_search_query = job.search_query or ""
+        try:
+            job_source_urls: list[str] = json.loads(job.source_urls_json) if job.source_urls_json else []
+        except Exception:
+            job_source_urls = []
 
     try:
         # 2. Data Scout (no DB session open)
@@ -98,12 +104,14 @@ def run_render_mode(
                 raise RuntimeError("discover_anomalies() returned no candidates.")
             candidate = candidates[0]
 
-        # 3. Analyst & QA Schema Validation (no DB session open)
+        # 3. On-Demand Article Scrape + Analyst & QA Schema Validation (no DB session open)
         target_seconds = 48 if aspect_ratio == "9:16" else 360
         storyboard = generate_storyboard(
             candidate,
             target_seconds=target_seconds,
             aspect_ratio=aspect_ratio,
+            source_urls=job_source_urls,
+            search_query=job_search_query,
         )
         VideoStoryboard.model_validate_json(storyboard.model_dump_json(by_alias=True))
 

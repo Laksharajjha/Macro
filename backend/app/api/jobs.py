@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import subprocess
 import threading
@@ -37,6 +38,7 @@ from app.pipeline.scout import (
     TopicCandidate,
     build_topic_candidate_for_query,
     discover_anomalies,
+    search_guided_topics,
 )
 from app.pipeline.thumbnail import generate_thumbnails
 from app.schemas.storyboard import AspectRatio
@@ -64,6 +66,8 @@ class CreateJobRequest(BaseModel):
     target_seconds: int = Field(default=35, ge=15, le=600)
     mock_audio: bool = False
     scheduled_publish_at: datetime | None = None
+    source_urls: list[str] = Field(default_factory=list)
+    search_query: str = ""
 
 
 class ScheduleUpdateRequest(BaseModel):
@@ -119,6 +123,8 @@ def _run_local_job_pipeline(
     aspect_ratio: AspectRatio,
     target_seconds: int,
     mock_audio: bool,
+    source_urls: list[str] | None = None,
+    search_query: str = "",
 ) -> None:
     db = SessionLocal()
     try:
@@ -133,11 +139,13 @@ def _run_local_job_pipeline(
         job.status = "SCRIPTING"
         db.commit()
 
-        # 2. SCRIPTING
+        # 2. ON-DEMAND ARTICLE SCRAPE + SCRIPTING
         storyboard = generate_storyboard(
             candidate,
             target_seconds=target_seconds,
             aspect_ratio=aspect_ratio,
+            source_urls=source_urls,
+            search_query=search_query,
         )
         job.hook_badge = storyboard.hook_badge
         job.description = storyboard.description
@@ -212,9 +220,49 @@ class ScoutRequest(BaseModel):
     exclude_titles: list[str] = Field(default_factory=list)
 
 
+class GuidedSearchRequest(BaseModel):
+    query: str = Field(..., min_length=1)
+    genre: Genre | None = "ai_tech"
+    exclude_titles: list[str] = Field(default_factory=list)
+    limit: int = Field(default=5, ge=1, le=10)
+
+
 def _recent_job_titles(db: Session, limit: int = 40) -> list[str]:
     rows = db.query(VideoJob.topic).order_by(desc(VideoJob.created_at)).limit(limit).all()
     return [r[0] for r in rows if r and r[0]]
+
+
+@router.get("/scout/search")
+def guided_search_get(
+    q: str = Query(..., min_length=1),
+    genre: Genre | None = Query(default="ai_tech"),
+    limit: int = Query(default=5, ge=1, le=10),
+    exclude_titles: list[str] = Query(default_factory=list),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Guided keyword search across Google News, HN Algolia, and ArXiv."""
+    combined_exclusions = list(exclude_titles) + _recent_job_titles(db)
+    return search_guided_topics(
+        query=q,
+        genre=genre or "ai_tech",
+        exclude_titles=combined_exclusions,
+        limit=limit,
+    )
+
+
+@router.post("/scout/search")
+def guided_search_post(
+    req: GuidedSearchRequest,
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Guided keyword search synthesizing 4-5 distinct video angles for a topic."""
+    combined_exclusions = list(req.exclude_titles) + _recent_job_titles(db)
+    return search_guided_topics(
+        query=req.query,
+        genre=req.genre or "ai_tech",
+        exclude_titles=combined_exclusions,
+        limit=req.limit,
+    )
 
 
 @router.get("/scout", response_model=list[TopicCandidate])
@@ -251,12 +299,16 @@ def scout_trending_post(
 def create_job(req: CreateJobRequest, db: Session = Depends(get_db)) -> JobResponse:
     """Create a VideoJob and dispatch to GitHub Actions (cloud) or local worker thread."""
     slug = "".join(c if c.isalnum() else "_" for c in req.topic.lower()).strip("_")[:40]
+    clean_urls = [u.strip() for u in req.source_urls if u and u.strip()]
+    clean_query = req.search_query.strip()
     job = VideoJob(
         video_id=f"topic_{slug or 'macro'}",
         topic=req.topic,
         genre=req.genre,
         aspect_ratio=req.aspect_ratio,
         status="SCOUTING",
+        search_query=clean_query or None,
+        source_urls_json=json.dumps(clean_urls) if clean_urls else None,
         scheduled_publish_at=req.scheduled_publish_at,
     )
     db.add(job)
@@ -274,7 +326,16 @@ def create_job(req: CreateJobRequest, db: Session = Depends(get_db)) -> JobRespo
     else:
         worker = threading.Thread(
             target=_run_local_job_pipeline,
-            args=(job.id, req.topic, req.genre, req.aspect_ratio, req.target_seconds, req.mock_audio),
+            args=(
+                job.id,
+                req.topic,
+                req.genre,
+                req.aspect_ratio,
+                req.target_seconds,
+                req.mock_audio,
+                clean_urls,
+                clean_query,
+            ),
             daemon=True,
         )
         worker.start()

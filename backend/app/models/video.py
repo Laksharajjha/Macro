@@ -37,6 +37,8 @@ class VideoJob(Base):
     selected_thumbnail_index: Mapped[int] = mapped_column(Integer, default=0)
     artifact_tag: Mapped[str | None] = mapped_column(String(128), nullable=True)
     github_run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    search_query: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    source_urls_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     scheduled_publish_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
