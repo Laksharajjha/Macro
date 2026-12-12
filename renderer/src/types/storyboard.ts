@@ -35,6 +35,7 @@ export const MediaTreatmentSchema = z.enum([
 export type MediaTreatment = z.infer<typeof MediaTreatmentSchema>;
 
 export const VisualThemeSchema = z.enum([
+  "insider_studio",
   "tactile_studio",
   "archival_editorial",
   "kinetic_brutalist",
@@ -381,6 +382,79 @@ export const FullBleedDocumentCutSchema = z.object({
 });
 export type FullBleedDocumentCut = z.infer<typeof FullBleedDocumentCutSchema>;
 
+// --- InsiderForce-Style Fast-Paced Edited Primitives (insider_studio) ---
+
+const EMPTY_MEDALLION = {
+  label: "",
+  monogram: "",
+  bg_color: "#141416",
+  icon_query: "",
+  local_path: "",
+};
+
+export const FloatingHeroAnchorSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("FloatingHeroAnchor"),
+  phrases: z.array(z.string()).default([]),
+  image_query: z.string().default(""),
+  local_path: z.string().default(""),
+  anchor: MedallionItemSchema.default(EMPTY_MEDALLION),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type FloatingHeroAnchorScene = z.infer<typeof FloatingHeroAnchorSchema>;
+
+export const ZoomingScreenPanSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("ZoomingScreenPan"),
+  phrases: z.array(z.string()).default([]),
+  image_query: z.string().default(""),
+  local_path: z.string().default(""),
+  screen_title: z.string().default(""),
+  screen_url: z.string().default(""),
+  screen_lines: z.array(z.string()).default([]),
+  highlight_phrase: z.string().default(""),
+  zoom_from: z.number().default(1.0),
+  zoom_to: z.number().default(1.25),
+  pan_from: z.number().default(0),
+  pan_to: z.number().default(160),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type ZoomingScreenPanScene = z.infer<typeof ZoomingScreenPanSchema>;
+
+export const SequentialFlowBuildSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("SequentialFlowBuild"),
+  phrases: z.array(z.string()).default([]),
+  left: MedallionItemSchema.default(EMPTY_MEDALLION),
+  right: MedallionItemSchema.default(EMPTY_MEDALLION),
+  result_stat: z.string().default(""),
+  result_label: z.string().default(""),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type SequentialFlowBuildScene = z.infer<typeof SequentialFlowBuildSchema>;
+
+export const CornerFramedBulletRevealSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("CornerFramedBulletReveal"),
+  title: z.string().default(""),
+  bullets: z.array(z.string()).default([]),
+  corner_items: z.array(MedallionItemSchema).default([]),
+  image_query: z.string().default(""),
+  local_path: z.string().default(""),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type CornerFramedBulletRevealScene = z.infer<typeof CornerFramedBulletRevealSchema>;
+
+export const MultiIconGridPopSchema = z.object({
+  ...baseSceneFields,
+  scene_type: z.literal("MultiIconGridPop"),
+  phrases: z.array(z.string()).default([]),
+  headline: z.string().default(""),
+  items: z.array(MedallionItemSchema).default([]),
+  accent_color: AccentColorSchema.default("#2563EB"),
+});
+export type MultiIconGridPopScene = z.infer<typeof MultiIconGridPopSchema>;
+
 export const SceneSchema = z.discriminatedUnion("scene_type", [
   StatHeroSceneSchema,
   LineChartSceneSchema,
@@ -402,6 +476,11 @@ export const SceneSchema = z.discriminatedUnion("scene_type", [
   MedallionVersusSceneSchema,
   EditorialStatSlamSchema,
   FullBleedDocumentCutSchema,
+  FloatingHeroAnchorSchema,
+  ZoomingScreenPanSchema,
+  SequentialFlowBuildSchema,
+  CornerFramedBulletRevealSchema,
+  MultiIconGridPopSchema,
 ]);
 export type Scene = z.infer<typeof SceneSchema>;
 
@@ -414,6 +493,7 @@ export const VideoStoryboardSchema = z
     genre: z.string().default("markets"),
     hook_badge: z.string().default(""),
     loop_bridge_text: z.string().default(""),
+    thumbnail_frame_at: z.number().int().nonnegative().nullable().optional(),
     visual_theme: VisualThemeSchema.default("broadcast_doc"),
     accent_color: AccentColorSchema.default("#2563EB"),
     aspect_ratio: AspectRatioSchema.default("16:9"),

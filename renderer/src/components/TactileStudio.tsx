@@ -11,10 +11,11 @@ import {
 import { Cpu, Sparkles, Terminal } from "lucide-react";
 import type { MedallionItem } from "../types/storyboard";
 import { FONTS, hexToRgba } from "../theme";
+import { STUDIO_THEME } from "../theme/studioTheme";
 
 /**
- * Clean matte off-white #F4F4F6 studio backdrop with subtle radial lighting
- * and crisp EPXLAIN watermark positioned above the YouTube Shorts bottom UI safe zone.
+ * Clean matte off-white #F5F5F7 Apple Studio backdrop with subtle radial lighting
+ * and crisp EPXLAIN watermark (#86868B) positioned above the YouTube Shorts bottom UI safe zone.
  */
 export const TactileStudioBackdrop: React.FC<{ watermark?: string }> = ({
   watermark = "EPXLAIN",
@@ -25,9 +26,8 @@ export const TactileStudioBackdrop: React.FC<{ watermark?: string }> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: "#F4F4F6",
-        backgroundImage:
-          "radial-gradient(circle at 50% 30%, #FFFFFF 0%, #EFEFF2 100%)",
+        backgroundColor: STUDIO_THEME.canvasBg,
+        backgroundImage: STUDIO_THEME.canvasGradient,
         overflow: "hidden",
         pointerEvents: "none",
       }}
@@ -50,7 +50,7 @@ export const TactileStudioBackdrop: React.FC<{ watermark?: string }> = ({
             fontWeight: 800,
             fontSize: 34,
             letterSpacing: "-0.04em",
-            color: "#B8B8BE",
+            color: STUDIO_THEME.watermarkGray,
           }}
         >
           {watermark}
@@ -110,11 +110,10 @@ export const BezelShowcaseCard: React.FC<BezelShowcaseCardProps> = ({
       style={{
         width: "100%",
         height,
-        borderRadius: 38,
-        border: "16px solid #FFFFFF",
+        borderRadius: 32,
+        border: "14px solid #FFFFFF",
         backgroundColor: "#141416",
-        boxShadow:
-          "0 35px 70px rgba(0, 0, 0, 0.18), 0 10px 24px rgba(0, 0, 0, 0.08)",
+        boxShadow: STUDIO_THEME.surfaceLightShadow,
         overflow: "hidden",
         position: "relative",
         display: "flex",
@@ -132,6 +131,7 @@ export const BezelShowcaseCard: React.FC<BezelShowcaseCardProps> = ({
               width: "100%",
               height: "100%",
               objectFit: "cover",
+              objectPosition: "center 20%",
               transform: `scale(${interpolate(frame, [0, 120], [1.02, 1.1], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",

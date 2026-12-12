@@ -4,7 +4,12 @@ import { loadFont as loadJetBrainsMono } from "@remotion/google-fonts/JetBrainsM
 import type { VisualTheme } from "./types/storyboard";
 
 const inter = loadInter("normal", {
-  weights: ["500", "700", "800"],
+  weights: ["500", "600", "700", "800", "900"],
+  subsets: ["latin"],
+});
+
+loadInter("italic", {
+  weights: ["500", "600", "800"],
   subsets: ["latin"],
 });
 

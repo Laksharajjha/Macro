@@ -65,6 +65,7 @@ TRANSITION_ROTATION: tuple[TransitionType, ...] = (
 )
 
 VISUAL_THEMES: tuple[VisualTheme, ...] = (
+    "insider_studio",
     "tactile_studio",
     "broadcast_doc",
     "archival_editorial",
@@ -78,6 +79,7 @@ ANALYST_SYSTEM_PROMPT = """You are a Hook & Retention Architect for EPXLAIN, a h
 - geopolitics_macro (Geopolitics & Global Economy) -> accent_color: "#F59E0B" (amber)
 
 Select ONE `visual_theme` matching the story's vibe (DO NOT always pick the same theme):
+- "insider_studio" (PREFERRED for 9:16 Shorts): Pure #FFFFFF studio canvas, near-black #111111 kinetic typography, visuals floating with directional drop shadows (no card boxes), rapid 1.8-3.0s visual state changes using the insider primitives below.
 - "tactile_studio": Soft off-white (#F4F4F6) studio canvas, 3D white-bezeled UI/photo mockups, circular 3D medallions, and large 62px editorial typography (@InsiderForce style—ideal for AI products, software, business plays, and comparisons).
 - "archival_editorial": Warm newsprint (#F4EFE6), deep ink (#141413), crimson/amber highlighter strokes (best for history, policy, geopolitics, investigations).
 - "kinetic_brutalist": Pure pitch black (#000000) + stark white giant full-screen typography with zero rounded card boxes (best for shocking stats, market crashes, bold claims).
@@ -98,13 +100,20 @@ Build a strict JSON VideoStoryboard using the modular visual components:
 11. "ScrubbingTimeline": Milestone rail (`title`, `events`: `date`, `headline`, `description`, `impact_label`, `is_negative`).
 12. "TerminalCodeReveal": Console/blueprint step reveal (`title`, `subtitle`, `lines`: `prefix`, `code`, `highlight`).
 13. "KineticQuoteCard": Bold editorial statement (`quote_text`, `attribution`, `sublabel`).
+14. "FloatingHeroAnchor" (insider_studio): One floating anchor (`image_query` OR `anchor`: {`label`, `monogram`, `bg_color`, `icon_query`}) + `phrases` (1-3 short kinetic phrases).
+15. "ZoomingScreenPan" (insider_studio): Screenshot/document (`image_query` OR `screen_title`, `screen_url`, `screen_lines`, `highlight_phrase`) with camera `zoom_from`/`zoom_to` (1.0-1.4) and `pan_from`/`pan_to` (px) + `phrases`. Consecutive beats on the same screen should continue the zoom (next `zoom_from` = previous `zoom_to`).
+16. "SequentialFlowBuild" (insider_studio): `left` medallion -> arrow -> `right` medallion -> `result_stat` + `result_label` + optional `phrases`.
+17. "CornerFramedBulletReveal" (insider_studio): `title`, 2-4 `bullets` (<=5 words each), `corner_items` (2 medallions peeking from the corners).
+18. "MultiIconGridPop" (insider_studio): 2-4 `items` (medallions) popping into a grid + `phrases`.
+
+KINETIC PHRASE MARKUP (insider_studio `phrases`): 3-7 words per phrase, mirroring the narration words in order. Wrap heavy-bold words in **double asterisks**, italic emphasis in _underscores_, and oversized hero numbers in ^carets^ (e.g. "^49x^", "**$20** > **$200**").
 
 Each scene can also specify `layout_mode`: "auto" | "full_bleed" | "split_screen" | "word_slam" | "card".
 
 MANDATORY DIVERSITY & PACING RULES:
 1. SCENE 1 HOOK (0-3s): Rotate Scene 1 across "NewspaperHighlight", "KineticStatHero", "SplitVersusClash", or "TerminalCodeReveal". Deliver a concrete contrarian stat or insight in the first 8 words.
-2. HIGH-PACING 8-12 BEATS: Generate 8-12 fast-paced beats per Short (2.2s-4.0s = 66-120 frames each at fps=30).
-3. NO CONSECUTIVE DUPLICATES: No two consecutive beats may share the same `scene_type`.
+2. HIGH-PACING 16-24 BEATS: Break a 45-60s Short into 16-24 fast beats (1.8s-3.0s = 54-90 frames each at fps=30). Consecutive beats MAY reuse the same image/icon anchor or screen while the camera zoom/pan and kinetic phrases change.
+3. NO CONSECUTIVE DUPLICATES: No two consecutive beats may share the same `scene_type` (EXCEPTION: insider_studio primitives may repeat consecutively when continuing the same anchor or screen).
 4. AT LEAST 4 DISTINCT TYPES: Every Short MUST include at least 4 distinct `scene_type` values.
 5. BREAK THE CARD BOX PATTERN: At least 3 beats per Short MUST use `layout_mode: "full_bleed"` or `layout_mode: "word_slam"` (edge-to-edge photos or full-screen giant typography with zero rounded card box).
 6. MEDIA BEATS: Include 2-4 non-adjacent "MediaFrameCard" beats per Short with concrete, searchable Wikimedia/Openverse queries.
@@ -114,6 +123,24 @@ MANDATORY DIVERSITY & PACING RULES:
 
 def accent_for_genre(genre: str) -> AccentColor:
     return GENRE_ACCENT_MAP.get(genre, "#2563EB")
+
+
+INSIDER_SCENE_TYPES: frozenset[str] = frozenset(
+    {
+        "FloatingHeroAnchor",
+        "ZoomingScreenPan",
+        "SequentialFlowBuild",
+        "CornerFramedBulletReveal",
+        "MultiIconGridPop",
+    }
+)
+
+
+def target_beat_count(target_seconds: int, aspect_ratio: AspectRatio = "9:16") -> int:
+    """Fast-paced beat density: 16-24 beats (~1.8-3.0s each) for Shorts, chapters for 16:9."""
+    if aspect_ratio == "9:16":
+        return max(16, min(24, round(target_seconds / 2.4)))
+    return max(7, min(65, round(target_seconds / 6)))
 
 
 def theme_for_candidate(candidate: TopicCandidate) -> VisualTheme:
@@ -199,7 +226,10 @@ def validate_and_repair_beat_diversity(storyboard: VideoStoryboard) -> VideoStor
 
     # 1. Fix any consecutive duplicate scene_type (including adjacent MediaFrameCard)
     for i in range(1, len(scenes)):
-        if scenes[i].scene_type == scenes[i - 1].scene_type:
+        if (
+            scenes[i].scene_type == scenes[i - 1].scene_type
+            and scenes[i].scene_type not in INSIDER_SCENE_TYPES
+        ):
             next_type = scenes[i + 1].scene_type if i + 1 < len(scenes) else None
             cand = _make_quote_replacement(scenes[i], i)
             if cand.scene_type == scenes[i - 1].scene_type or cand.scene_type == next_type:
@@ -642,8 +672,11 @@ def generate_storyboard(
         )
 
     if aspect_ratio == "9:16":
-        approx_scenes = max(7, min(10, round(target_seconds / 4)))
-        mode_note = "9:16 YouTube Short (7-10 beats, 8-16 words each, seamless loop into Scene 1)."
+        approx_scenes = target_beat_count(target_seconds, aspect_ratio)
+        mode_note = (
+            f"9:16 YouTube Short (~{approx_scenes} fast beats of 1.8-3.0s, 4-9 words each, "
+            "seamless loop into Scene 1)."
+        )
     else:
         approx_scenes = max(7, min(65, round(target_seconds / 6)))
         mode_note = "16:9 Landscape Deep-Dive (structured chapters, rapid 8-16 word pacing)."

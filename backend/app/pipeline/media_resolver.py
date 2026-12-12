@@ -7,12 +7,17 @@ from pathlib import Path
 
 from app.schemas.storyboard import (
     BezelHeroScene,
+    CornerFramedBulletRevealScene,
+    FloatingHeroAnchorScene,
     KineticQuoteCardScene,
     MediaFrameCardScene,
     MedallionVersusScene,
+    MultiIconGridPopScene,
     Scene,
+    SequentialFlowBuildScene,
     TactileExplainerScene,
     VideoStoryboard,
+    ZoomingScreenPanScene,
 )
 from app.services.media_fetcher import fetch_beat_image
 
@@ -28,6 +33,19 @@ def resolve_storyboard_media(storyboard: VideoStoryboard, job_id: str) -> VideoS
     dest_dir = _RENDERER_PUBLIC / "assets" / clean_job_id
 
     updated_scenes: list[Scene] = []
+    query_cache: dict[str, str] = {}
+
+    def _cached(query: str) -> str:
+        key = query.strip().lower()
+        if key in query_cache:
+            return query_cache[key]
+        res = fetch_beat_image(query, dest_dir)
+        rel = ""
+        if res and Path(res["local_path"]).exists():
+            rel = f"assets/{clean_job_id}/{Path(res['local_path']).name}"
+        query_cache[key] = rel
+        return rel
+
     for scene in storyboard.scenes:
         if isinstance(scene, MediaFrameCardScene):
             result = fetch_beat_image(scene.query, dest_dir)
@@ -78,6 +96,33 @@ def resolve_storyboard_media(storyboard: VideoStoryboard, job_id: str) -> VideoS
                     m_res = fetch_beat_image(med.icon_query, dest_dir)
                     if m_res and Path(m_res["local_path"]).exists():
                         med.local_path = f"assets/{clean_job_id}/{Path(m_res['local_path']).name}"
+            updated_scenes.append(scene)
+        elif isinstance(
+            scene,
+            (
+                FloatingHeroAnchorScene,
+                ZoomingScreenPanScene,
+                SequentialFlowBuildScene,
+                CornerFramedBulletRevealScene,
+                MultiIconGridPopScene,
+            ),
+        ):
+            # Insider primitives: cache per query so consecutive beats reuse the same anchor asset
+            if isinstance(scene, (FloatingHeroAnchorScene, ZoomingScreenPanScene, CornerFramedBulletRevealScene)):
+                if scene.image_query.strip() and not scene.local_path:
+                    scene.local_path = _cached(scene.image_query)
+            meds = []
+            if isinstance(scene, FloatingHeroAnchorScene):
+                meds = [scene.anchor]
+            elif isinstance(scene, SequentialFlowBuildScene):
+                meds = [scene.left, scene.right]
+            elif isinstance(scene, CornerFramedBulletRevealScene):
+                meds = list(scene.corner_items)
+            elif isinstance(scene, MultiIconGridPopScene):
+                meds = list(scene.items)
+            for med in meds:
+                if med.icon_query.strip() and not med.local_path:
+                    med.local_path = _cached(med.icon_query)
             updated_scenes.append(scene)
         else:
             updated_scenes.append(scene)

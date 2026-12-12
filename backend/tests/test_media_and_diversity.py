@@ -456,3 +456,65 @@ def test_audio_rejects_silent_track_when_not_mock_and_gtts_installed(monkeypatch
 
     with pytest.raises(RuntimeError, match="silent"):
         audio_mod.synthesize_and_align(sb, mock_audio=False)
+
+
+def test_insider_storyboard_fast_pacing_and_schema() -> None:
+    """The insider_studio preview storyboard validates and uses 16+ fast 1.8-3.0s beats."""
+    path = Path(__file__).resolve().parents[2] / "renderer" / "public" / "insider_storyboard.json"
+    sb = VideoStoryboard.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    assert sb.visual_theme == "insider_studio"
+    assert len(sb.scenes) >= 16
+    cursor = 0
+    for sc in sb.scenes:
+        assert 54 <= sc.duration_frames <= 90
+        assert sc.start_frame == cursor
+        cursor += sc.duration_frames
+    assert sb.total_duration_frames == cursor
+    types = {s.scene_type for s in sb.scenes}
+    assert {
+        "FloatingHeroAnchor",
+        "ZoomingScreenPan",
+        "SequentialFlowBuild",
+        "CornerFramedBulletReveal",
+        "MultiIconGridPop",
+    } <= types
+
+
+def test_insider_consecutive_anchor_beats_not_repaired_and_beat_density() -> None:
+    """Consecutive insider beats reusing an anchor survive diversity repair; Shorts target 16-24 beats."""
+    from app.pipeline.analyst import target_beat_count
+    from app.schemas.storyboard import (
+        FloatingHeroAnchorScene,
+        MedallionItem,
+        MultiIconGridPopScene,
+        SequentialFlowBuildScene,
+        ZoomingScreenPanScene,
+    )
+
+    anchor = MedallionItem(label="TSMC", monogram="TSMC", bg_color="#C2410C")
+    scenes = [
+        FloatingHeroAnchorScene(scene_id="b1", duration_frames=66, narration_segment="TSMC prints the chips", anchor=anchor),
+        FloatingHeroAnchorScene(scene_id="b2", duration_frames=66, narration_segment="inside every iPhone", anchor=anchor),
+        ZoomingScreenPanScene(scene_id="b3", duration_frames=72, narration_segment="Their filings show it", screen_title="Report"),
+        SequentialFlowBuildScene(scene_id="b4", duration_frames=78, narration_segment="Zeiss into TSMC", result_stat="3nm"),
+        MultiIconGridPopScene(
+            scene_id="b5",
+            duration_frames=72,
+            narration_segment="Three companies",
+            items=[MedallionItem(label="A"), MedallionItem(label="B")],
+        ),
+    ]
+    sb = VideoStoryboard(
+        video_id="insider_rules",
+        title="Insider Rules",
+        genre="ai_tech",
+        visual_theme="insider_studio",
+        total_duration_frames=354,
+        scenes=scenes,
+    )
+    repaired = validate_and_repair_beat_diversity(sb)
+    assert [s.scene_type for s in repaired.scenes[:2]] == ["FloatingHeroAnchor", "FloatingHeroAnchor"]
+    assert repaired.scenes[1].start_frame == 66
+
+    for secs in (45, 50, 60):
+        assert 16 <= target_beat_count(secs, "9:16") <= 24

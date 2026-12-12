@@ -10,6 +10,7 @@
     "EPXLAIN"
   ],
   "genre": "ai_tech",
+  "visual_theme": "tactile_studio",
   "accent_color": "#2563EB",
   "hook_badge": "THE 180M BOTTLENECK",
   "loop_bridge_text": "because that is why",
@@ -26,7 +27,19 @@
     { "word": "on", "start_ms": 1700, "end_ms": 2000 },
     { "word": "one", "start_ms": 2000, "end_ms": 2400 },
     { "word": "Dutch", "start_ms": 2400, "end_ms": 2900 },
-    { "word": "machine.", "start_ms": 2900, "end_ms": 3400 }
+    { "word": "machine.", "start_ms": 2900, "end_ms": 3400 },
+    { "word": "Each", "start_ms": 4200, "end_ms": 4600 },
+    { "word": "system", "start_ms": 4600, "end_ms": 5000 },
+    { "word": "costs", "start_ms": 5000, "end_ms": 5400 },
+    { "word": "$180", "start_ms": 5400, "end_ms": 5900 },
+    { "word": "million", "start_ms": 5900, "end_ms": 6400 },
+    { "word": "dollars.", "start_ms": 6400, "end_ms": 7000 },
+    { "word": "Zeiss", "start_ms": 11500, "end_ms": 11900 },
+    { "word": "optics", "start_ms": 11900, "end_ms": 12300 },
+    { "word": "and", "start_ms": 12300, "end_ms": 12600 },
+    { "word": "TSMC", "start_ms": 12600, "end_ms": 13100 },
+    { "word": "fabs", "start_ms": 13100, "end_ms": 13600 },
+    { "word": "converge.", "start_ms": 13600, "end_ms": 14200 }
   ],
   "scenes": [
     {
@@ -104,19 +117,19 @@
     },
     {
       "scene_id": "scene_5",
-      "scene_type": "ScrubbingTimeline",
+      "scene_type": "MediaFrameCard",
       "start_frame": 510,
       "duration_frames": 135,
-      "narration_segment": "It took thirty years of R&D from 1997 research to today's High-NA systems.",
+      "narration_segment": "Inside the cleanroom, extreme ultraviolet mirrors focus 13.5nm light onto silicon.",
       "sfx_cue": "tick",
       "transition_type": "slide-up",
       "accent_color": "#2563EB",
-      "title": "30 YEARS TO BUILD",
-      "events": [
-        { "date": "1997", "headline": "EUV LLC FORMED", "description": "US & Dutch labs pool $250M to prove 13.5nm light could etch silicon.", "impact_label": "ORIGIN", "is_negative": false },
-        { "date": "2019", "headline": "7NM MASS PRODUCTION", "description": "TSMC deploys commercial EUV, unlocking modern AI accelerators.", "impact_label": "BREAKOUT", "is_negative": false },
-        { "date": "2026", "headline": "HIGH-NA ERA", "description": "$380M next-gen machines push chips below 2 nanometers.", "impact_label": "NEXT GEN", "is_negative": false }
-      ]
+      "query": "ASML EUV lithography cleanroom",
+      "local_path": "assets/sample_chip_fab.jpg",
+      "headline": "Extreme UV Precision at 13.5 Nanometers",
+      "sublabel": "Every wafer passes through 100,000+ synchronized optical components.",
+      "credit": "EPXLAIN // ARCHIVAL LAB",
+      "treatment": "full_bleed_ken_burns"
     },
     {
       "scene_id": "scene_6",

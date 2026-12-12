@@ -16,8 +16,17 @@ import {
   type WordTimestamp,
 } from "../types/storyboard";
 import { COLORS, getThemePalette, hexToRgba } from "../theme";
+import { STUDIO_THEME } from "../theme/studioTheme";
 import { DarkCanvasBackground } from "../components/DarkCanvasBackground";
 import { TactileStudioBackdrop } from "../components/TactileStudio";
+import { AppleBentoGrid } from "../components/AppleBentoGrid";
+import { AppleHardwareStage } from "../components/AppleHardwareStage";
+import { AppleMetricLockup } from "../components/AppleMetricLockup";
+import { AppleComparisonSplit } from "../components/AppleComparisonSplit";
+import { AppleEditorialCut } from "../components/AppleEditorialCut";
+import { AppleKineticStatement } from "../components/AppleKineticStatement";
+import { InsiderComposition } from "../insider/InsiderComposition";
+import { InsiderSceneRenderer } from "../insider/InsiderSceneRouter";
 import {
   AudioSpectrumBar,
   TopHookBanner,
@@ -81,6 +90,11 @@ function getSceneAccent(
     case "MedallionVersusScene":
     case "EditorialStatSlam":
     case "FullBleedDocumentCut":
+    case "FloatingHeroAnchor":
+    case "ZoomingScreenPan":
+    case "SequentialFlowBuild":
+    case "CornerFramedBulletReveal":
+    case "MultiIconGridPop":
       return scene.accent_color || fallback;
     case "headline_callout":
     case "split_comparison":
@@ -95,6 +109,200 @@ const SceneRenderer: React.FC<{
   wordTimestamps: WordTimestamp[];
   visualTheme: VisualTheme;
 }> = ({ scene, wordTimestamps, visualTheme }) => {
+  const useAppleStudio =
+    visualTheme === "tactile_studio" || visualTheme === "archival_editorial";
+
+  if (useAppleStudio) {
+    const accent = STUDIO_THEME.accentBlue;
+    switch (scene.scene_type) {
+      case "MediaFrameCard":
+        if (scene.treatment === "split_doc_card") {
+          return (
+            <AppleHardwareStage
+              title={scene.headline}
+              eyebrow="VISUAL EVIDENCE"
+              localPath={scene.local_path}
+              headlineBelow={scene.sublabel || scene.narration_segment}
+              accentColor={accent}
+            />
+          );
+        }
+        return (
+          <AppleEditorialCut
+            categoryTag={scene.credit || "VISUAL EVIDENCE"}
+            headline={scene.headline}
+            sublabel={scene.sublabel}
+            localPath={scene.local_path}
+            durationFrames={scene.duration_frames}
+            accentColor={accent}
+          />
+        );
+      case "KineticStatHero":
+        return (
+          <AppleMetricLockup
+            eyebrow={scene.delta_badge || "KEY SIGNAL"}
+            headline={scene.headline}
+            targetValue={scene.target_value}
+            prefix={scene.prefix}
+            suffix={scene.suffix}
+            sublabel={scene.sublabel}
+            accentColor={accent}
+          />
+        );
+      case "EditorialStatSlam":
+        return (
+          <AppleMetricLockup
+            eyebrow={scene.eyebrow || "KEY METRIC"}
+            headline={scene.editorial_text || scene.narration_segment}
+            targetValue={scene.stat_value}
+            prefix={scene.prefix}
+            suffix={scene.suffix}
+            accentColor={accent}
+          />
+        );
+      case "SplitVersusClash":
+        return (
+          <AppleComparisonSplit
+            title={scene.title}
+            leftHeader={scene.left_header}
+            rightHeader={scene.right_header}
+            rows={scene.rows.map((r) => ({
+              metric: r.metric,
+              leftVal: r.left_val,
+              rightVal: r.right_val,
+              winner: r.winner,
+            }))}
+            accentColor={accent}
+          />
+        );
+      case "NodeFlowDiagram":
+        return (
+          <AppleBentoGrid
+            title={scene.title}
+            eyebrow={scene.subtitle || "SYSTEM ARCHITECTURE"}
+            tiles={scene.nodes.map((n, i) => ({
+              eyebrow: `NODE 0${i + 1}`,
+              metric: n.metric,
+              headline: n.label,
+              dark: i % 2 === 1,
+            }))}
+            accentColor={accent}
+          />
+        );
+      case "ScrubbingTimeline":
+        return (
+          <AppleBentoGrid
+            title={scene.title}
+            eyebrow="TIMELINE"
+            tiles={scene.events.map((ev, i) => ({
+              eyebrow: ev.date,
+              metric: ev.impact_label,
+              headline: ev.headline,
+              detail: ev.description,
+              dark: i % 2 === 1,
+            }))}
+            accentColor={accent}
+          />
+        );
+      case "NewspaperHighlight":
+        return (
+          <AppleKineticStatement
+            text={scene.headline_text}
+            eyebrow={`${scene.source_name} • ${scene.date_label}`}
+            attribution={scene.narration_segment}
+            durationFrames={scene.duration_frames}
+            highlightWords={scene.highlight_phrase.split(" ")}
+            accentColor={accent}
+          />
+        );
+      case "FullBleedDocumentCut":
+        return (
+          <AppleKineticStatement
+            text={scene.headline_text}
+            eyebrow={`${scene.source_name} • ${scene.date_label}`}
+            attribution={scene.editorial_note || scene.narration_segment}
+            durationFrames={scene.duration_frames}
+            highlightWords={scene.highlight_phrase.split(" ")}
+            accentColor={accent}
+          />
+        );
+      case "TerminalCodeReveal":
+        return (
+          <AppleHardwareStage
+            title={scene.title}
+            eyebrow={scene.subtitle || "TECHNICAL SPEC"}
+            lines={scene.lines.map((l) => `${l.prefix} ${l.code}`)}
+            headlineBelow={scene.narration_segment}
+            accentColor={accent}
+          />
+        );
+      case "BezelHeroScene":
+        return (
+          <AppleHardwareStage
+            title={scene.bezel_title || "SYSTEM"}
+            lines={scene.bezel_lines}
+            localPath={scene.local_path}
+            headlineBelow={scene.editorial_text || scene.narration_segment}
+            accentColor={accent}
+          />
+        );
+      case "KineticQuoteCard":
+        return (
+          <AppleKineticStatement
+            text={scene.quote_text}
+            eyebrow={scene.sublabel || "THE TAKEAWAY"}
+            attribution={scene.attribution}
+            durationFrames={scene.duration_frames}
+            accentColor={accent}
+          />
+        );
+      case "TactileExplainerScene":
+        return (
+          <AppleBentoGrid
+            title={scene.bezel_title || "KEY INSIGHT"}
+            eyebrow={scene.bezel_subtitle || "ANALYSIS"}
+            tiles={[
+              {
+                eyebrow: "CORE SIGNAL",
+                headline: scene.editorial_text || scene.narration_segment,
+                imagePath: scene.local_path,
+                dark: false,
+              },
+              ...(scene.medallions || []).slice(0, 2).map((m, i) => ({
+                eyebrow: m.monogram || `0${i + 1}`,
+                headline: m.label || "Entity",
+                dark: true,
+              })),
+              ...(scene.bezel_lines || []).slice(0, 1).map((ln) => ({
+                eyebrow: "DETAIL",
+                headline: ln,
+                dark: false,
+              })),
+            ]}
+            accentColor={accent}
+          />
+        );
+      case "MedallionVersusScene":
+        return (
+          <AppleComparisonSplit
+            title={scene.editorial_text || "Comparison"}
+            eyebrow={scene.badge_label || "VS"}
+            leftHeader={scene.medallions[0]?.label || "Option A"}
+            rightHeader={scene.medallions[1]?.label || "Option B"}
+            rows={[
+              {
+                metric: "Position",
+                leftVal: scene.medallions[0]?.monogram || "A",
+                rightVal: scene.medallions[1]?.monogram || "B",
+                winner: "left",
+              },
+            ]}
+            accentColor={accent}
+          />
+        );
+    }
+  }
+
   switch (scene.scene_type) {
     case "MediaFrameCard":
       return <MediaFrameCard scene={scene} visualTheme={visualTheme} />;
@@ -134,6 +342,12 @@ const SceneRenderer: React.FC<{
       return <EditorialStatSlam scene={scene} />;
     case "FullBleedDocumentCut":
       return <FullBleedDocumentCut scene={scene} />;
+    case "FloatingHeroAnchor":
+    case "ZoomingScreenPan":
+    case "SequentialFlowBuild":
+    case "CornerFramedBulletReveal":
+    case "MultiIconGridPop":
+      return <InsiderSceneRenderer scene={scene} wordTimestamps={wordTimestamps} />;
     case "stat_hero":
       return <StatHeroScene scene={scene} wordTimestamps={wordTimestamps} />;
     case "line_chart":
@@ -151,7 +365,7 @@ const SceneRenderer: React.FC<{
   }
 };
 
-export const ExplainerVideo: React.FC<VideoStoryboard> = ({
+const LegacyExplainerVideo: React.FC<VideoStoryboard> = ({
   visual_theme = "broadcast_doc",
   accent_color,
   total_duration_frames,
@@ -191,11 +405,13 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
     bgm_path && bgm_path.trim().length > 0 ? bgm_path : "/sfx/ambient_bed.wav"
   );
 
-  const isTactileStudio = visual_theme === "tactile_studio";
+  const isTactileStudio =
+    visual_theme === "tactile_studio" || visual_theme === "archival_editorial";
+  const effectiveBarAccent = isTactileStudio ? STUDIO_THEME.accentBlue : activeAccent;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: palette.bg }}>
-      {/* Multi-layered 2.5D parallax HUD & theme backdrop (or clean Tactile Studio canvas) */}
+    <AbsoluteFill style={{ backgroundColor: isTactileStudio ? STUDIO_THEME.canvasBg : palette.bg }}>
+      {/* Multi-layered 2.5D parallax HUD & theme backdrop (or clean Apple Studio canvas) */}
       {isTactileStudio ? (
         <TactileStudioBackdrop watermark="EPXLAIN" />
       ) : (
@@ -216,7 +432,11 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
       )}
 
       {/* Top Hook Banner (first 3 seconds) */}
-      <TopHookBanner hookBadge={hook_badge} accentColor={activeAccent} />
+      <TopHookBanner
+        hookBadge={hook_badge}
+        accentColor={effectiveBarAccent}
+        isLightCanvas={isTactileStudio}
+      />
 
       {/* Strictly sequential non-overlapping Scene Sequences */}
       {normalizedScenes.map((scene, idx) => (
@@ -252,16 +472,19 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
         </React.Fragment>
       ))}
 
-      {/* Live audio-reactive spectrum bar */}
-      <AudioSpectrumBar
-        wordTimestamps={word_timestamps}
-        accentColor={activeAccent}
-      />
+      {/* Live audio-reactive spectrum bar (dark modes only so studio watermark stays clean) */}
+      {!isTactileStudio && (
+        <AudioSpectrumBar
+          wordTimestamps={word_timestamps}
+          accentColor={effectiveBarAccent}
+        />
+      )}
 
       {/* Pop-in kinetic captions */}
       <KineticCaptions
         wordTimestamps={word_timestamps}
-        accentColor={activeAccent}
+        accentColor={effectiveBarAccent}
+        isLightCanvas={isTactileStudio}
       />
 
       {/* Sleek progress bar */}
@@ -273,7 +496,9 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
           right: isPortrait ? 56 : 110,
           height: 5,
           borderRadius: 999,
-          backgroundColor: "rgba(255, 255, 255, 0.08)",
+          backgroundColor: isTactileStudio
+            ? "rgba(0, 0, 0, 0.08)"
+            : "rgba(255, 255, 255, 0.08)",
           overflow: "hidden",
         }}
       >
@@ -281,8 +506,9 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
           style={{
             width: `${progressPct}%`,
             height: "100%",
-            background: `linear-gradient(90deg, ${COLORS.cyan}, ${COLORS.gold})`,
-            boxShadow: `0 0 14px ${hexToRgba(COLORS.cyan, 0.6)}`,
+            background: isTactileStudio
+              ? STUDIO_THEME.accentBlue
+              : `linear-gradient(90deg, ${COLORS.cyan}, ${COLORS.gold})`,
             borderRadius: 999,
           }}
         />
@@ -290,3 +516,11 @@ export const ExplainerVideo: React.FC<VideoStoryboard> = ({
     </AbsoluteFill>
   );
 };
+
+/** Routes insider_studio storyboards to the fast-paced edited Shorts engine. */
+export const ExplainerVideo: React.FC<VideoStoryboard> = (props) =>
+  props.visual_theme === "insider_studio" ? (
+    <InsiderComposition {...props} />
+  ) : (
+    <LegacyExplainerVideo {...props} />
+  );

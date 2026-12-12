@@ -9,6 +9,7 @@ import {
 import { Zap } from "lucide-react";
 import type { TransitionType, WordTimestamp } from "../types/storyboard";
 import { COLORS, FONTS, hexToRgba } from "../theme";
+import { STUDIO_THEME } from "../theme/studioTheme";
 
 interface CinemaCameraProps {
   durationFrames: number;
@@ -82,11 +83,13 @@ export const CinemaCamera: React.FC<CinemaCameraProps> = ({
 interface TopHookBannerProps {
   hookBadge: string;
   accentColor?: string;
+  isLightCanvas?: boolean;
 }
 
 export const TopHookBanner: React.FC<TopHookBannerProps> = ({
   hookBadge,
   accentColor = COLORS.cyan,
+  isLightCanvas = false,
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -139,12 +142,20 @@ export const TopHookBanner: React.FC<TopHookBannerProps> = ({
           gap: 10,
           padding: "12px 26px",
           borderRadius: 999,
-          backgroundColor: "#141824",
-          border: `1.5px solid ${hexToRgba(accentColor, 0.6)}`,
-          boxShadow: `0 10px 28px rgba(0, 0, 0, 0.55)`,
+          backgroundColor: isLightCanvas ? STUDIO_THEME.surfaceLight : "#141824",
+          border: isLightCanvas
+            ? STUDIO_THEME.surfaceLightBorder
+            : `1.5px solid ${hexToRgba(accentColor, 0.6)}`,
+          boxShadow: isLightCanvas
+            ? "0 12px 32px rgba(0, 0, 0, 0.08)"
+            : "0 10px 28px rgba(0, 0, 0, 0.55)",
         }}
       >
-        <Zap size={20} color={accentColor} fill={accentColor} />
+        <Zap
+          size={20}
+          color={isLightCanvas ? STUDIO_THEME.accentBlue : accentColor}
+          fill={isLightCanvas ? STUDIO_THEME.accentBlue : accentColor}
+        />
         <span
           style={{
             fontFamily: FONTS.mono,
@@ -152,7 +163,7 @@ export const TopHookBanner: React.FC<TopHookBannerProps> = ({
             fontSize: isPortrait ? 22 : 18,
             letterSpacing: "0.1em",
             textTransform: "uppercase",
-            color: COLORS.textPrimary,
+            color: isLightCanvas ? STUDIO_THEME.textOnLightPrimary : COLORS.textPrimary,
           }}
         >
           {hookBadge}

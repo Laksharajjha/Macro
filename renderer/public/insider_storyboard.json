@@ -1,0 +1,1238 @@
+{
+  "video_id": "insider_style_preview_001",
+  "title": "Why One Dutch Machine Controls Every AI Chip",
+  "description": "Fast-paced InsiderForce-style edit test storyboard (18 beats).",
+  "tags": [
+    "ASML",
+    "AI Chips",
+    "EPXLAIN"
+  ],
+  "genre": "ai_tech",
+  "hook_badge": "",
+  "loop_bridge_text": "",
+  "visual_theme": "insider_studio",
+  "accent_color": "#2563EB",
+  "aspect_ratio": "9:16",
+  "fps": 30,
+  "total_duration_frames": 1374,
+  "audio_path": "",
+  "bgm_path": "/sfx/ambient_bed.wav",
+  "word_timestamps": [
+    {
+      "word": "Every",
+      "start_ms": 100,
+      "end_ms": 318
+    },
+    {
+      "word": "AI",
+      "start_ms": 356,
+      "end_ms": 574
+    },
+    {
+      "word": "chip",
+      "start_ms": 612,
+      "end_ms": 830
+    },
+    {
+      "word": "on",
+      "start_ms": 869,
+      "end_ms": 1087
+    },
+    {
+      "word": "earth",
+      "start_ms": 1125,
+      "end_ms": 1343
+    },
+    {
+      "word": "needs",
+      "start_ms": 1381,
+      "end_ms": 1599
+    },
+    {
+      "word": "one",
+      "start_ms": 1638,
+      "end_ms": 1855
+    },
+    {
+      "word": "machine.",
+      "start_ms": 1894,
+      "end_ms": 2112
+    },
+    {
+      "word": "It",
+      "start_ms": 2600,
+      "end_ms": 2809
+    },
+    {
+      "word": "is",
+      "start_ms": 2846,
+      "end_ms": 3054
+    },
+    {
+      "word": "built",
+      "start_ms": 3091,
+      "end_ms": 3300
+    },
+    {
+      "word": "by",
+      "start_ms": 3336,
+      "end_ms": 3545
+    },
+    {
+      "word": "one",
+      "start_ms": 3582,
+      "end_ms": 3791
+    },
+    {
+      "word": "Dutch",
+      "start_ms": 3828,
+      "end_ms": 4036
+    },
+    {
+      "word": "company,",
+      "start_ms": 4073,
+      "end_ms": 4282
+    },
+    {
+      "word": "ASML.",
+      "start_ms": 4318,
+      "end_ms": 4527
+    },
+    {
+      "word": "Nvidia,",
+      "start_ms": 5000,
+      "end_ms": 5202
+    },
+    {
+      "word": "Apple,",
+      "start_ms": 5237,
+      "end_ms": 5439
+    },
+    {
+      "word": "AMD,",
+      "start_ms": 5475,
+      "end_ms": 5676
+    },
+    {
+      "word": "and",
+      "start_ms": 5712,
+      "end_ms": 5914
+    },
+    {
+      "word": "Intel",
+      "start_ms": 5949,
+      "end_ms": 6151
+    },
+    {
+      "word": "all",
+      "start_ms": 6187,
+      "end_ms": 6388
+    },
+    {
+      "word": "depend",
+      "start_ms": 6424,
+      "end_ms": 6626
+    },
+    {
+      "word": "on",
+      "start_ms": 6661,
+      "end_ms": 6863
+    },
+    {
+      "word": "it.",
+      "start_ms": 6899,
+      "end_ms": 7100
+    },
+    {
+      "word": "Each",
+      "start_ms": 7600,
+      "end_ms": 7838
+    },
+    {
+      "word": "machine",
+      "start_ms": 7881,
+      "end_ms": 8119
+    },
+    {
+      "word": "costs",
+      "start_ms": 8161,
+      "end_ms": 8400
+    },
+    {
+      "word": "about",
+      "start_ms": 8442,
+      "end_ms": 8680
+    },
+    {
+      "word": "180",
+      "start_ms": 8722,
+      "end_ms": 8961
+    },
+    {
+      "word": "million",
+      "start_ms": 9003,
+      "end_ms": 9241
+    },
+    {
+      "word": "dollars.",
+      "start_ms": 9283,
+      "end_ms": 9522
+    },
+    {
+      "word": "A",
+      "start_ms": 10000,
+      "end_ms": 10163
+    },
+    {
+      "word": "normal",
+      "start_ms": 10192,
+      "end_ms": 10356
+    },
+    {
+      "word": "chip",
+      "start_ms": 10385,
+      "end_ms": 10548
+    },
+    {
+      "word": "tool",
+      "start_ms": 10577,
+      "end_ms": 10740
+    },
+    {
+      "word": "costs",
+      "start_ms": 10769,
+      "end_ms": 10933
+    },
+    {
+      "word": "twenty",
+      "start_ms": 10962,
+      "end_ms": 11125
+    },
+    {
+      "word": "million.",
+      "start_ms": 11154,
+      "end_ms": 11317
+    },
+    {
+      "word": "EUV",
+      "start_ms": 11346,
+      "end_ms": 11510
+    },
+    {
+      "word": "costs",
+      "start_ms": 11539,
+      "end_ms": 11702
+    },
+    {
+      "word": "nine",
+      "start_ms": 11731,
+      "end_ms": 11894
+    },
+    {
+      "word": "times",
+      "start_ms": 11923,
+      "end_ms": 12087
+    },
+    {
+      "word": "more.",
+      "start_ms": 12116,
+      "end_ms": 12279
+    },
+    {
+      "word": "Their",
+      "start_ms": 12800,
+      "end_ms": 13018
+    },
+    {
+      "word": "own",
+      "start_ms": 13056,
+      "end_ms": 13274
+    },
+    {
+      "word": "annual",
+      "start_ms": 13312,
+      "end_ms": 13530
+    },
+    {
+      "word": "report",
+      "start_ms": 13569,
+      "end_ms": 13787
+    },
+    {
+      "word": "shows",
+      "start_ms": 13825,
+      "end_ms": 14043
+    },
+    {
+      "word": "a",
+      "start_ms": 14081,
+      "end_ms": 14299
+    },
+    {
+      "word": "total",
+      "start_ms": 14338,
+      "end_ms": 14555
+    },
+    {
+      "word": "monopoly.",
+      "start_ms": 14594,
+      "end_ms": 14812
+    },
+    {
+      "word": "One",
+      "start_ms": 15300,
+      "end_ms": 15509
+    },
+    {
+      "word": "hundred",
+      "start_ms": 15546,
+      "end_ms": 15754
+    },
+    {
+      "word": "percent",
+      "start_ms": 15791,
+      "end_ms": 16000
+    },
+    {
+      "word": "of",
+      "start_ms": 16036,
+      "end_ms": 16245
+    },
+    {
+      "word": "extreme",
+      "start_ms": 16282,
+      "end_ms": 16491
+    },
+    {
+      "word": "UV",
+      "start_ms": 16528,
+      "end_ms": 16736
+    },
+    {
+      "word": "systems",
+      "start_ms": 16773,
+      "end_ms": 16982
+    },
+    {
+      "word": "shipped.",
+      "start_ms": 17018,
+      "end_ms": 17227
+    },
+    {
+      "word": "Thirty",
+      "start_ms": 17700,
+      "end_ms": 17851
+    },
+    {
+      "word": "years",
+      "start_ms": 17877,
+      "end_ms": 18028
+    },
+    {
+      "word": "of",
+      "start_ms": 18054,
+      "end_ms": 18205
+    },
+    {
+      "word": "research,",
+      "start_ms": 18231,
+      "end_ms": 18382
+    },
+    {
+      "word": "a",
+      "start_ms": 18409,
+      "end_ms": 18559
+    },
+    {
+      "word": "hundred",
+      "start_ms": 18586,
+      "end_ms": 18736
+    },
+    {
+      "word": "thousand",
+      "start_ms": 18763,
+      "end_ms": 18913
+    },
+    {
+      "word": "parts,",
+      "start_ms": 18940,
+      "end_ms": 19091
+    },
+    {
+      "word": "and",
+      "start_ms": 19117,
+      "end_ms": 19268
+    },
+    {
+      "word": "mirrors",
+      "start_ms": 19294,
+      "end_ms": 19445
+    },
+    {
+      "word": "only",
+      "start_ms": 19471,
+      "end_ms": 19622
+    },
+    {
+      "word": "Zeiss",
+      "start_ms": 19649,
+      "end_ms": 19799
+    },
+    {
+      "word": "can",
+      "start_ms": 19826,
+      "end_ms": 19976
+    },
+    {
+      "word": "make.",
+      "start_ms": 20003,
+      "end_ms": 20153
+    },
+    {
+      "word": "Zeiss",
+      "start_ms": 20700,
+      "end_ms": 20918
+    },
+    {
+      "word": "mirrors",
+      "start_ms": 20956,
+      "end_ms": 21174
+    },
+    {
+      "word": "flow",
+      "start_ms": 21213,
+      "end_ms": 21431
+    },
+    {
+      "word": "into",
+      "start_ms": 21469,
+      "end_ms": 21687
+    },
+    {
+      "word": "ASML,",
+      "start_ms": 21726,
+      "end_ms": 21944
+    },
+    {
+      "word": "then",
+      "start_ms": 21982,
+      "end_ms": 22200
+    },
+    {
+      "word": "into",
+      "start_ms": 22239,
+      "end_ms": 22457
+    },
+    {
+      "word": "TSMC",
+      "start_ms": 22495,
+      "end_ms": 22713
+    },
+    {
+      "word": "fabs.",
+      "start_ms": 22752,
+      "end_ms": 22970
+    },
+    {
+      "word": "TSMC",
+      "start_ms": 23500,
+      "end_ms": 23738
+    },
+    {
+      "word": "prints",
+      "start_ms": 23781,
+      "end_ms": 24019
+    },
+    {
+      "word": "the",
+      "start_ms": 24061,
+      "end_ms": 24300
+    },
+    {
+      "word": "chips",
+      "start_ms": 24342,
+      "end_ms": 24580
+    },
+    {
+      "word": "inside",
+      "start_ms": 24622,
+      "end_ms": 24861
+    },
+    {
+      "word": "every",
+      "start_ms": 24903,
+      "end_ms": 25141
+    },
+    {
+      "word": "iPhone.",
+      "start_ms": 25183,
+      "end_ms": 25422
+    },
+    {
+      "word": "and",
+      "start_ms": 25900,
+      "end_ms": 26154
+    },
+    {
+      "word": "every",
+      "start_ms": 26199,
+      "end_ms": 26453
+    },
+    {
+      "word": "Nvidia",
+      "start_ms": 26497,
+      "end_ms": 26751
+    },
+    {
+      "word": "GPU",
+      "start_ms": 26796,
+      "end_ms": 27050
+    },
+    {
+      "word": "training",
+      "start_ms": 27095,
+      "end_ms": 27349
+    },
+    {
+      "word": "AI.",
+      "start_ms": 27393,
+      "end_ms": 27647
+    },
+    {
+      "word": "Only",
+      "start_ms": 28100,
+      "end_ms": 28338
+    },
+    {
+      "word": "three",
+      "start_ms": 28381,
+      "end_ms": 28619
+    },
+    {
+      "word": "companies",
+      "start_ms": 28661,
+      "end_ms": 28900
+    },
+    {
+      "word": "can",
+      "start_ms": 28942,
+      "end_ms": 29180
+    },
+    {
+      "word": "even",
+      "start_ms": 29222,
+      "end_ms": 29461
+    },
+    {
+      "word": "afford",
+      "start_ms": 29503,
+      "end_ms": 29741
+    },
+    {
+      "word": "them.",
+      "start_ms": 29783,
+      "end_ms": 30022
+    },
+    {
+      "word": "Inside,",
+      "start_ms": 30500,
+      "end_ms": 30696
+    },
+    {
+      "word": "lasers",
+      "start_ms": 30731,
+      "end_ms": 30927
+    },
+    {
+      "word": "hit",
+      "start_ms": 30962,
+      "end_ms": 31158
+    },
+    {
+      "word": "tin",
+      "start_ms": 31192,
+      "end_ms": 31389
+    },
+    {
+      "word": "drops",
+      "start_ms": 31423,
+      "end_ms": 31619
+    },
+    {
+      "word": "fifty",
+      "start_ms": 31654,
+      "end_ms": 31850
+    },
+    {
+      "word": "thousand",
+      "start_ms": 31885,
+      "end_ms": 32081
+    },
+    {
+      "word": "times",
+      "start_ms": 32116,
+      "end_ms": 32312
+    },
+    {
+      "word": "a",
+      "start_ms": 32346,
+      "end_ms": 32543
+    },
+    {
+      "word": "second.",
+      "start_ms": 32577,
+      "end_ms": 32773
+    },
+    {
+      "word": "Which",
+      "start_ms": 33300,
+      "end_ms": 33502
+    },
+    {
+      "word": "is",
+      "start_ms": 33537,
+      "end_ms": 33739
+    },
+    {
+      "word": "why",
+      "start_ms": 33775,
+      "end_ms": 33976
+    },
+    {
+      "word": "governments",
+      "start_ms": 34012,
+      "end_ms": 34214
+    },
+    {
+      "word": "now",
+      "start_ms": 34249,
+      "end_ms": 34451
+    },
+    {
+      "word": "control",
+      "start_ms": 34487,
+      "end_ms": 34688
+    },
+    {
+      "word": "who",
+      "start_ms": 34724,
+      "end_ms": 34926
+    },
+    {
+      "word": "buys",
+      "start_ms": 34961,
+      "end_ms": 35163
+    },
+    {
+      "word": "them.",
+      "start_ms": 35199,
+      "end_ms": 35400
+    },
+    {
+      "word": "China",
+      "start_ms": 35900,
+      "end_ms": 36076
+    },
+    {
+      "word": "is",
+      "start_ms": 36107,
+      "end_ms": 36282
+    },
+    {
+      "word": "blocked,",
+      "start_ms": 36313,
+      "end_ms": 36489
+    },
+    {
+      "word": "waitlists",
+      "start_ms": 36520,
+      "end_ms": 36696
+    },
+    {
+      "word": "run",
+      "start_ms": 36727,
+      "end_ms": 36902
+    },
+    {
+      "word": "two",
+      "start_ms": 36933,
+      "end_ms": 37109
+    },
+    {
+      "word": "years,",
+      "start_ms": 37140,
+      "end_ms": 37316
+    },
+    {
+      "word": "and",
+      "start_ms": 37347,
+      "end_ms": 37522
+    },
+    {
+      "word": "High-NA",
+      "start_ms": 37553,
+      "end_ms": 37729
+    },
+    {
+      "word": "costs",
+      "start_ms": 37760,
+      "end_ms": 37936
+    },
+    {
+      "word": "380",
+      "start_ms": 37967,
+      "end_ms": 38142
+    },
+    {
+      "word": "million.",
+      "start_ms": 38173,
+      "end_ms": 38349
+    },
+    {
+      "word": "Today's",
+      "start_ms": 38900,
+      "end_ms": 39127
+    },
+    {
+      "word": "EUV",
+      "start_ms": 39167,
+      "end_ms": 39394
+    },
+    {
+      "word": "leads",
+      "start_ms": 39434,
+      "end_ms": 39661
+    },
+    {
+      "word": "to",
+      "start_ms": 39701,
+      "end_ms": 39928
+    },
+    {
+      "word": "High-NA",
+      "start_ms": 39968,
+      "end_ms": 40195
+    },
+    {
+      "word": "at",
+      "start_ms": 40235,
+      "end_ms": 40462
+    },
+    {
+      "word": "380",
+      "start_ms": 40502,
+      "end_ms": 40729
+    },
+    {
+      "word": "million.",
+      "start_ms": 40769,
+      "end_ms": 40996
+    },
+    {
+      "word": "Whoever",
+      "start_ms": 41500,
+      "end_ms": 41881
+    },
+    {
+      "word": "controls",
+      "start_ms": 41948,
+      "end_ms": 42329
+    },
+    {
+      "word": "the",
+      "start_ms": 42396,
+      "end_ms": 42777
+    },
+    {
+      "word": "light",
+      "start_ms": 42844,
+      "end_ms": 43225
+    },
+    {
+      "word": "controls",
+      "start_ms": 43700,
+      "end_ms": 44005
+    },
+    {
+      "word": "the",
+      "start_ms": 44058,
+      "end_ms": 44363
+    },
+    {
+      "word": "future",
+      "start_ms": 44417,
+      "end_ms": 44721
+    },
+    {
+      "word": "of",
+      "start_ms": 44775,
+      "end_ms": 45080
+    },
+    {
+      "word": "AI.",
+      "start_ms": 45134,
+      "end_ms": 45438
+    }
+  ],
+  "scenes": [
+    {
+      "scene_id": "beat_01",
+      "start_frame": 0,
+      "duration_frames": 75,
+      "narration_segment": "Every AI chip on earth needs one machine.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "FloatingHeroAnchor",
+      "local_path": "assets/sample_chip_fab.jpg",
+      "image_query": "ASML EUV machine",
+      "phrases": [
+        "Every **AI chip** on earth",
+        "needs _one_ machine."
+      ],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_02",
+      "start_frame": 75,
+      "duration_frames": 72,
+      "narration_segment": "It is built by one Dutch company, ASML.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "FloatingHeroAnchor",
+      "local_path": "assets/sample_chip_fab.jpg",
+      "image_query": "ASML EUV machine",
+      "phrases": [
+        "Built by **one** Dutch company",
+        "**ASML.**"
+      ],
+      "sfx_cue": "none"
+    },
+    {
+      "scene_id": "beat_03",
+      "start_frame": 147,
+      "duration_frames": 78,
+      "narration_segment": "Nvidia, Apple, AMD, and Intel all depend on it.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "MultiIconGridPop",
+      "items": [
+        {
+          "label": "Nvidia",
+          "monogram": "NV",
+          "bg_color": "#111111",
+          "icon_query": "",
+          "local_path": ""
+        },
+        {
+          "label": "Apple",
+          "monogram": "AP",
+          "bg_color": "#1D1D1F",
+          "icon_query": "",
+          "local_path": ""
+        },
+        {
+          "label": "AMD",
+          "monogram": "AMD",
+          "bg_color": "#C2410C",
+          "icon_query": "",
+          "local_path": ""
+        },
+        {
+          "label": "Intel",
+          "monogram": "IN",
+          "bg_color": "#0071E3",
+          "icon_query": "",
+          "local_path": ""
+        }
+      ],
+      "phrases": [
+        "**Nvidia, Apple, AMD, Intel**",
+        "all _depend_ on it."
+      ],
+      "sfx_cue": "tick"
+    },
+    {
+      "scene_id": "beat_04",
+      "start_frame": 225,
+      "duration_frames": 72,
+      "narration_segment": "Each machine costs about 180 million dollars.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "FloatingHeroAnchor",
+      "anchor": {
+        "label": "ASML EUV",
+        "monogram": "$",
+        "bg_color": "#111111",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "phrases": [
+        "Each machine costs",
+        "^$180M^"
+      ],
+      "sfx_cue": "bass_drop"
+    },
+    {
+      "scene_id": "beat_05",
+      "start_frame": 297,
+      "duration_frames": 84,
+      "narration_segment": "A normal chip tool costs twenty million. EUV costs nine times more.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "SequentialFlowBuild",
+      "left": {
+        "label": "DUV Tool",
+        "monogram": "DUV",
+        "bg_color": "#6E6E73",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "right": {
+        "label": "EUV Tool",
+        "monogram": "EUV",
+        "bg_color": "#0071E3",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "result_stat": "9x",
+      "result_label": "more expensive",
+      "phrases": [
+        "**$20M** > **$180M**"
+      ],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_06",
+      "start_frame": 381,
+      "duration_frames": 75,
+      "narration_segment": "Their own annual report shows a total monopoly.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "ZoomingScreenPan",
+      "screen_title": "ASML Annual Report 2025",
+      "screen_url": "asml.com/investors",
+      "screen_lines": [
+        "ASML is the sole supplier of EUV lithography systems.",
+        "100% of extreme ultraviolet systems shipped in 2025.",
+        "Customers include TSMC, Samsung and Intel."
+      ],
+      "highlight_phrase": "sole supplier",
+      "zoom_from": 1.0,
+      "zoom_to": 1.16,
+      "pan_from": 0,
+      "pan_to": 90,
+      "phrases": [
+        "Their own filings show",
+        "a **total** monopoly."
+      ],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_07",
+      "start_frame": 456,
+      "duration_frames": 72,
+      "narration_segment": "One hundred percent of extreme UV systems shipped.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "ZoomingScreenPan",
+      "screen_title": "ASML Annual Report 2025",
+      "screen_url": "asml.com/investors",
+      "screen_lines": [
+        "ASML is the sole supplier of EUV lithography systems.",
+        "100% of extreme ultraviolet systems shipped in 2025.",
+        "Customers include TSMC, Samsung and Intel."
+      ],
+      "highlight_phrase": "100% of extreme",
+      "zoom_from": 1.16,
+      "zoom_to": 1.36,
+      "pan_from": 90,
+      "pan_to": 210,
+      "phrases": [
+        "^100%^",
+        "of _extreme UV_ systems"
+      ],
+      "sfx_cue": "none"
+    },
+    {
+      "scene_id": "beat_08",
+      "start_frame": 528,
+      "duration_frames": 90,
+      "narration_segment": "Thirty years of research, a hundred thousand parts, and mirrors only Zeiss can make.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "CornerFramedBulletReveal",
+      "title": "Why nobody can copy it",
+      "bullets": [
+        "30 years of R&D",
+        "100,000+ precision parts",
+        "Zeiss-only mirrors"
+      ],
+      "corner_items": [
+        {
+          "label": "ASML",
+          "monogram": "ASML",
+          "bg_color": "#111111",
+          "icon_query": "",
+          "local_path": ""
+        },
+        {
+          "label": "Zeiss",
+          "monogram": "ZS",
+          "bg_color": "#0071E3",
+          "icon_query": "",
+          "local_path": ""
+        }
+      ],
+      "sfx_cue": "tick"
+    },
+    {
+      "scene_id": "beat_09",
+      "start_frame": 618,
+      "duration_frames": 84,
+      "narration_segment": "Zeiss mirrors flow into ASML, then into TSMC fabs.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "SequentialFlowBuild",
+      "left": {
+        "label": "Zeiss",
+        "monogram": "ZS",
+        "bg_color": "#0071E3",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "right": {
+        "label": "TSMC",
+        "monogram": "TSMC",
+        "bg_color": "#C2410C",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "result_stat": "3nm",
+      "result_label": "Germany \u2192 Taiwan",
+      "phrases": [
+        "Mirrors flow into **fabs**"
+      ],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_10",
+      "start_frame": 702,
+      "duration_frames": 72,
+      "narration_segment": "TSMC prints the chips inside every iPhone.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "FloatingHeroAnchor",
+      "anchor": {
+        "label": "TSMC",
+        "monogram": "TSMC",
+        "bg_color": "#C2410C",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "phrases": [
+        "TSMC prints the chips",
+        "inside **every** iPhone."
+      ],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_11",
+      "start_frame": 774,
+      "duration_frames": 66,
+      "narration_segment": "and every Nvidia GPU training AI.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "FloatingHeroAnchor",
+      "anchor": {
+        "label": "TSMC",
+        "monogram": "TSMC",
+        "bg_color": "#C2410C",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "phrases": [
+        "and **every** Nvidia GPU",
+        "_training AI._"
+      ],
+      "sfx_cue": "none"
+    },
+    {
+      "scene_id": "beat_12",
+      "start_frame": 840,
+      "duration_frames": 72,
+      "narration_segment": "Only three companies can even afford them.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "MultiIconGridPop",
+      "items": [
+        {
+          "label": "TSMC",
+          "monogram": "TSMC",
+          "bg_color": "#C2410C",
+          "icon_query": "",
+          "local_path": ""
+        },
+        {
+          "label": "Samsung",
+          "monogram": "SS",
+          "bg_color": "#0071E3",
+          "icon_query": "",
+          "local_path": ""
+        },
+        {
+          "label": "Intel",
+          "monogram": "IN",
+          "bg_color": "#111111",
+          "icon_query": "",
+          "local_path": ""
+        }
+      ],
+      "phrases": [
+        "Only **three** companies",
+        "can _afford_ them."
+      ],
+      "sfx_cue": "tick"
+    },
+    {
+      "scene_id": "beat_13",
+      "start_frame": 912,
+      "duration_frames": 84,
+      "narration_segment": "Inside, lasers hit tin drops fifty thousand times a second.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "FloatingHeroAnchor",
+      "anchor": {
+        "label": "Tin plasma",
+        "monogram": "50K",
+        "bg_color": "#0071E3",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "phrases": [
+        "Lasers hit **tin**",
+        "^50,000x^",
+        "per _second._"
+      ],
+      "sfx_cue": "bass_drop"
+    },
+    {
+      "scene_id": "beat_14",
+      "start_frame": 996,
+      "duration_frames": 78,
+      "narration_segment": "Which is why governments now control who buys them.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "ZoomingScreenPan",
+      "screen_title": "Export Control Notice: EUV Systems",
+      "screen_url": "trade.gov/export-controls",
+      "screen_lines": [
+        "Shipments of EUV lithography tools require a government licence.",
+        "Restricted destinations may not receive advanced systems.",
+        "Effective immediately for all ASML customers."
+      ],
+      "highlight_phrase": "require a government licence",
+      "zoom_from": 1.0,
+      "zoom_to": 1.3,
+      "pan_from": 0,
+      "pan_to": 140,
+      "phrases": [
+        "Governments now control",
+        "**who buys them.**"
+      ],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_15",
+      "start_frame": 1074,
+      "duration_frames": 90,
+      "narration_segment": "China is blocked, waitlists run two years, and High-NA costs 380 million.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "CornerFramedBulletReveal",
+      "title": "The chokepoint",
+      "bullets": [
+        "China blocked from EUV",
+        "2+ year waitlists",
+        "High-NA at $380M"
+      ],
+      "corner_items": [
+        {
+          "label": "Export",
+          "monogram": "EX",
+          "bg_color": "#111111",
+          "icon_query": "",
+          "local_path": ""
+        },
+        {
+          "label": "High-NA",
+          "monogram": "NA",
+          "bg_color": "#0071E3",
+          "icon_query": "",
+          "local_path": ""
+        }
+      ],
+      "sfx_cue": "tick"
+    },
+    {
+      "scene_id": "beat_16",
+      "start_frame": 1164,
+      "duration_frames": 78,
+      "narration_segment": "Today's EUV leads to High-NA at 380 million.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "SequentialFlowBuild",
+      "left": {
+        "label": "EUV",
+        "monogram": "EUV",
+        "bg_color": "#111111",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "right": {
+        "label": "High-NA",
+        "monogram": "NA",
+        "bg_color": "#0071E3",
+        "icon_query": "",
+        "local_path": ""
+      },
+      "result_stat": "$380M",
+      "result_label": "next-gen machine",
+      "phrases": [
+        "The _next_ machine"
+      ],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_17",
+      "start_frame": 1242,
+      "duration_frames": 66,
+      "narration_segment": "Whoever controls the light",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "FloatingHeroAnchor",
+      "local_path": "assets/sample_chip_fab.jpg",
+      "image_query": "ASML EUV machine",
+      "phrases": [
+        "Whoever controls",
+        "**the light**"
+      ],
+      "sfx_cue": "whoosh"
+    },
+    {
+      "scene_id": "beat_18",
+      "start_frame": 1308,
+      "duration_frames": 66,
+      "narration_segment": "controls the future of AI.",
+      "transition_type": "slide-up",
+      "accent_color": "#2563EB",
+      "scene_type": "FloatingHeroAnchor",
+      "local_path": "assets/sample_chip_fab.jpg",
+      "image_query": "ASML EUV machine",
+      "phrases": [
+        "controls the",
+        "_future of AI._"
+      ],
+      "sfx_cue": "none"
+    }
+  ]
+}

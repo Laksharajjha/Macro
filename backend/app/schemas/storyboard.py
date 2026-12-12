@@ -20,6 +20,7 @@ AspectRatio = Literal["16:9", "9:16"]
 TransitionType = Literal["zoom-in", "slide-up", "whip-pan", "cross-fade"]
 MediaTreatment = Literal["editorial_duotone", "full_bleed_ken_burns", "split_doc_card"]
 VisualTheme = Literal[
+    "insider_studio",
     "tactile_studio",
     "archival_editorial",
     "kinetic_brutalist",
@@ -424,6 +425,72 @@ class FullBleedDocumentCut(BaseScene):
     accent_color: AccentColor = "#2563EB"
 
 
+# --- InsiderForce-Style Fast-Paced Edited Primitives (insider_studio) ---
+
+
+class FloatingHeroAnchorScene(BaseScene):
+    """One floating image/badge anchor held steady while short kinetic phrases cut beneath it."""
+
+    scene_type: Literal["FloatingHeroAnchor"] = "FloatingHeroAnchor"
+    phrases: list[str] = Field(default_factory=list)
+    image_query: str = ""
+    local_path: str = ""
+    anchor: MedallionItem = Field(default_factory=MedallionItem)
+    accent_color: AccentColor = "#2563EB"
+
+
+class ZoomingScreenPanScene(BaseScene):
+    """Screenshot/document with continuous camera zoom & pan across consecutive phrases."""
+
+    scene_type: Literal["ZoomingScreenPan"] = "ZoomingScreenPan"
+    phrases: list[str] = Field(default_factory=list)
+    image_query: str = ""
+    local_path: str = ""
+    screen_title: str = ""
+    screen_url: str = ""
+    screen_lines: list[str] = Field(default_factory=list)
+    highlight_phrase: str = ""
+    zoom_from: float = 1.0
+    zoom_to: float = 1.25
+    pan_from: float = 0.0
+    pan_to: float = 160.0
+    accent_color: AccentColor = "#2563EB"
+
+
+class SequentialFlowBuildScene(BaseScene):
+    """Asset A -> self-drawing arrow -> Asset B -> resulting stat, revealed sequentially."""
+
+    scene_type: Literal["SequentialFlowBuild"] = "SequentialFlowBuild"
+    phrases: list[str] = Field(default_factory=list)
+    left: MedallionItem = Field(default_factory=MedallionItem)
+    right: MedallionItem = Field(default_factory=MedallionItem)
+    result_stat: str = ""
+    result_label: str = ""
+    accent_color: AccentColor = "#2563EB"
+
+
+class CornerFramedBulletRevealScene(BaseScene):
+    """Corner-peeking anchors on a + grid while bullet lines snap in one-by-one."""
+
+    scene_type: Literal["CornerFramedBulletReveal"] = "CornerFramedBulletReveal"
+    title: str = ""
+    bullets: list[str] = Field(default_factory=list)
+    corner_items: list[MedallionItem] = Field(default_factory=list)
+    image_query: str = ""
+    local_path: str = ""
+    accent_color: AccentColor = "#2563EB"
+
+
+class MultiIconGridPopScene(BaseScene):
+    """2-4 entity badges popping into a symmetric grid beneath a short headline phrase."""
+
+    scene_type: Literal["MultiIconGridPop"] = "MultiIconGridPop"
+    phrases: list[str] = Field(default_factory=list)
+    headline: str = ""
+    items: list[MedallionItem] = Field(default_factory=list)
+    accent_color: AccentColor = "#2563EB"
+
+
 Scene = Annotated[
     Union[
         StatHeroScene,
@@ -446,6 +513,11 @@ Scene = Annotated[
         MedallionVersusScene,
         EditorialStatSlam,
         FullBleedDocumentCut,
+        FloatingHeroAnchorScene,
+        ZoomingScreenPanScene,
+        SequentialFlowBuildScene,
+        CornerFramedBulletRevealScene,
+        MultiIconGridPopScene,
     ],
     Field(discriminator="scene_type"),
 ]
@@ -461,6 +533,7 @@ class VideoStoryboard(BaseModel):
     genre: str = "markets"
     hook_badge: str = ""
     loop_bridge_text: str = ""
+    thumbnail_frame_at: int | None = None
     visual_theme: VisualTheme = "broadcast_doc"
     accent_color: AccentColor = "#2563EB"
     aspect_ratio: AspectRatio = "16:9"
